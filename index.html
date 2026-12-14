@@ -547,6 +547,72 @@ $request->expectsJson();         // client có muốn nhận JSON không?
 $request->has('email');          // có gửi trường email không?
 $request->only(['name', 'email']);
 $request->is('admin/*');         // URL có khớp mẫu không?`],
+['fw',3,'Trong $kernel->handle($request), mảng protected $bootstrappers gồm những gì? Mỗi bootstrapper làm gì và vì sao thứ tự lại như vậy?',[
+ '<b>Tóm tắt:</b> <code>handle()</code> gọi <code>sendRequestThroughRouter()</code>. Hàm này đặt Request vào container, rồi gọi <code>$this->bootstrap()</code>, sau đó mới cho Request đi qua middleware tới router. <code>bootstrap()</code> chạy lần lượt <b>6 bootstrapper</b> trong <code>protected $bootstrappers</code> của HTTP Kernel. Đây là bước "dựng" ứng dụng: nạp .env, nạp config, gắn xử lý lỗi, gắn Facade, register và boot các Service Provider.',
+ '<b>Chỉ chạy một lần:</b> <code>bootstrap()</code> kiểm tra <code>$app->hasBeenBootstrapped()</code>. Với PHP-FPM, mỗi request là một tiến trình mới nên lần nào cũng chạy. Với Octane, ứng dụng đã được dựng sẵn trong worker nên không chạy lại cho từng request.',
+ '<b>1. LoadEnvironmentVariables</b> — đọc file <code>.env</code> bằng thư viện Dotenv (<code>safeLoad()</code>, không có file thì không lỗi). Nếu có <code>APP_ENV</code> thì ưu tiên file <code>.env.{APP_ENV}</code> (ví dụ <code>.env.testing</code>). <b>Bỏ qua hoàn toàn</b> nếu config đã cache (<code>configurationIsCached()</code>). Đó là lý do sau khi <code>php artisan config:cache</code>, gọi <code>env()</code> ngoài thư mục config sẽ trả về <code>null</code>.',
+ '<b>2. LoadConfiguration</b> — nếu có <code>bootstrap/cache/config.php</code> thì <code>require</code> một file duy nhất; nếu không thì đọc từng file trong <code>config/</code>. Kết quả được đặt vào container dưới tên <code>config</code> (một <code>Repository</code>). Sau đó xác định môi trường từ <code>app.env</code>, gọi <code>date_default_timezone_set(app.timezone)</code> và <code>mb_internal_encoding(\'UTF-8\')</code>.',
+ '<b>3. HandleExceptions</b> — bật <code>error_reporting(-1)</code>, đăng ký <code>set_error_handler</code> (đổi warning/notice thành <code>ErrorException</code>), <code>set_exception_handler</code> và <code>register_shutdown_function</code> (bắt fatal error). Tắt <code>display_errors</code> nếu không phải môi trường testing, để lỗi do Laravel hiển thị (trang debug hoặc trang 500) thay vì PHP in thẳng ra. Nó cũng giữ sẵn 32KB bộ nhớ dự phòng để vẫn xử lý được lỗi hết bộ nhớ.',
+ '<b>4. RegisterFacades</b> — gắn container cho Facade (<code>Facade::setFacadeApplication($app)</code>), xoá instance cũ đã resolve, và đăng ký <b>AliasLoader</b> với các alias trong <code>config(\'app.aliases\')</code> và alias của package. Nhờ vậy viết <code>Cache::get()</code> hay dùng alias ngắn mà không cần <code>use</code> đầy đủ.',
+ '<b>5. RegisterProviders</b> — gom provider từ <code>bootstrap/providers.php</code> (Laravel 11+), <code>config(\'app.providers\')</code> và package auto-discovery. Dùng file manifest <code>bootstrap/cache/services.php</code> để biết provider nào <b>eager</b> (gọi <code>register()</code> ngay) và provider nào <b>deferred</b> (chỉ ghi lại danh sách service, khi nào cần mới nạp). Ở bước này <b>chỉ gọi <code>register()</code></b>.',
+ '<b>6. BootProviders</b> — gọi <code>$app->boot()</code>: chạy các callback <code>booting</code>, rồi <code>boot()</code> của <b>tất cả</b> provider đã register, rồi các callback <code>booted</code>. Vì mọi <code>register()</code> đã xong ở bước 5, trong <code>boot()</code> có thể dùng bất kỳ service nào (đăng ký route, view composer, event listener, Gate…).',
+ '<b>Vì sao thứ tự như vậy:</b> config cần <code>env()</code> nên .env phải nạp trước. Xử lý lỗi cần config (ví dụ <code>app.debug</code>, cấu hình log) nên đứng sau config. Xử lý lỗi được gắn trước Facade và Provider để lỗi trong provider vẫn được Laravel bắt và hiển thị đúng. Facade đứng trước Provider vì code trong provider thường dùng Facade. Cuối cùng là <b>register hết rồi mới boot</b>, để <code>boot()</code> của provider A dùng được service do provider B register.',
+ '<b>Console Kernel khác một chút:</b> có <b>7</b> bootstrapper, thêm <code>SetRequestForConsole</code> ngay sau RegisterFacades. Nó tạo một Request giả từ <code>app.url</code>, để <code>url()</code>, <code>route()</code> chạy được trong lệnh artisan hoặc job.',
+ '<b>Có thể móc vào từng bước:</b> <code>bootstrapWith()</code> phát event <code>bootstrapping: {class}</code> và <code>bootstrapped: {class}</code> quanh mỗi bootstrapper. Có thể nghe bằng <code>$app->beforeBootstrapping()</code> hoặc <code>$app->afterBootstrapping()</code> (project mẫu <code>laravel-lifecycle-demo</code> dùng cách này để ghi trace).',
+ '<b>Liên hệ tối ưu:</b> <code>php artisan optimize</code> (gồm <code>config:cache</code>, <code>route:cache</code>, <code>event:cache</code>, <code>view:cache</code>) giúp bước 1 và 2 gần như không tốn gì: bỏ đọc .env, chỉ <code>require</code> một file config. Đổi .env trên production thì phải chạy lại <code>config:cache</code>.',
+ '<b>Gợi ý cách nói:</b> "Trong <code>handle()</code>, trước khi request vào middleware, Kernel chạy 6 bootstrapper theo thứ tự: nạp .env, nạp config, gắn xử lý lỗi, đăng ký Facade, register các provider, rồi boot các provider. Thứ tự đó vì config cần env, lỗi cần được bắt sớm, provider dùng Facade, và phải register hết rồi mới boot. Khi config đã cache thì bước đọc .env bị bỏ qua, nên chỉ được gọi <code>env()</code> trong thư mục config."'],
+`// vendor/laravel/framework/src/Illuminate/Foundation/Http/Kernel.php (Laravel 13)
+protected $bootstrappers = [
+    \\Illuminate\\Foundation\\Bootstrap\\LoadEnvironmentVariables::class, // 1. đọc .env
+    \\Illuminate\\Foundation\\Bootstrap\\LoadConfiguration::class,        // 2. nạp config/ (hoặc config cache)
+    \\Illuminate\\Foundation\\Bootstrap\\HandleExceptions::class,         // 3. gắn error/exception handler
+    \\Illuminate\\Foundation\\Bootstrap\\RegisterFacades::class,          // 4. Facade + AliasLoader
+    \\Illuminate\\Foundation\\Bootstrap\\RegisterProviders::class,        // 5. register() các provider
+    \\Illuminate\\Foundation\\Bootstrap\\BootProviders::class,            // 6. boot() các provider
+];
+
+public function handle($request)
+{
+    try {
+        $request->enableHttpMethodParameterOverride();
+        $response = $this->sendRequestThroughRouter($request);
+    } catch (Throwable $e) {
+        $this->reportException($e);
+        $response = $this->renderException($request, $e);
+    }
+    // ... dispatch RequestHandled, return $response
+}
+
+protected function sendRequestThroughRouter($request)
+{
+    $this->app->instance('request', $request);
+    Request::clearResolvedInstance();
+
+    $this->bootstrap();                       // <-- chạy 6 bootstrapper ở đây
+
+    return (new Pipeline($this->app))
+        ->send($request)
+        ->through($this->middleware)          // global middleware
+        ->then($this->dispatchToRouter());    // rồi mới tới router
+}
+
+public function bootstrap()
+{
+    if (! $this->app->hasBeenBootstrapped()) {
+        $this->app->bootstrapWith($this->bootstrappers());
+    }
+}
+
+// Illuminate/Foundation/Application.php
+public function bootstrapWith(array $bootstrappers)
+{
+    $this->hasBeenBootstrapped = true;
+    foreach ($bootstrappers as $bootstrapper) {
+        $this['events']->dispatch('bootstrapping: '.$bootstrapper, [$this]);
+        $this->make($bootstrapper)->bootstrap($this);
+        $this['events']->dispatch('bootstrapped: '.$bootstrapper, [$this]);
+    }
+}`],
 
 ['db',2,'Index B-Tree hoạt động thế nào? Quy tắc leftmost prefix của composite index?',[
  'InnoDB dùng B+Tree; clustered index là khoá chính, secondary index lưu giá trị cột + PK.',
