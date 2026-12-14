@@ -613,6 +613,84 @@ public function bootstrapWith(array $bootstrappers)
         $this['events']->dispatch('bootstrapped: '.$bootstrapper, [$this]);
     }
 }`],
+['fw',2,'Laravel có 4 cấu hình middleware: Global, Group, Alias, Priority. Mỗi loại dùng để làm gì, chạy theo thứ tự nào, và khai báo ở đâu theo từng phiên bản Laravel?',[
+ '<b>Ở mức sử dụng chỉ cần nắm 2 điều:</b> (1) mỗi loại dùng để làm gì; (2) thứ tự chạy: global trước, rồi tới middleware của route (group + alias) đã được sắp theo priority; response đi ngược ra.',
+ '<b>Global</b> (<code>$middleware</code>) — chạy cho <b>mọi</b> request, theo đúng thứ tự khai báo, kể cả request không khớp route nào (404). Dùng cho việc chung: TrustProxies, CORS, chế độ bảo trì, giới hạn kích thước POST, cắt khoảng trắng input, đổi chuỗi rỗng thành <code>null</code>.',
+ '<b>Group</b> (<code>$middlewareGroups</code>) — gom nhiều middleware dưới một tên (<code>web</code>, <code>api</code>) để gắn cho cả loạt route. Route trong <code>web.php</code> tự có nhóm <code>web</code> (cookie, session, lỗi validate, CSRF, route model binding); route trong <code>api.php</code> có nhóm <code>api</code> (throttle, binding, không session).',
+ '<b>Alias</b> (<code>$middlewareAliases</code>, tên cũ <code>$routeMiddleware</code>) — đặt tên ngắn (<code>auth</code>, <code>throttle</code>, <code>can</code>, <code>verified</code>) cho middleware dùng riêng từng route. Chỉ chạy ở route nào <b>được gắn</b> <code>->middleware(\'auth\')</code>. Có thể truyền tham số: <code>throttle:60,1</code>, <code>can:update,post</code>.',
+ '<b>Priority</b> (<code>$middlewarePriority</code>) — <b>không phải một loại middleware để chạy</b>, mà là quy tắc sắp xếp lại thứ tự. Ví dụ đảm bảo <code>StartSession</code> luôn chạy trước <code>Authenticate</code>, và <code>Authenticate</code> trước <code>SubstituteBindings</code> (để không lộ dữ liệu model cho người chưa đăng nhập). Chỉ áp dụng cho middleware của route, <b>không</b> sắp lại global. Middleware không có trong danh sách priority giữ nguyên vị trí tương đối.',
+ '<b>Thứ tự gọi:</b> Request → Global (theo thứ tự khai báo) → Router tìm route khớp URL → gom middleware của route: nhóm trước, middleware gắn riêng route sau, bỏ những cái <code>withoutMiddleware()</code>, rồi sắp lại theo Priority → Controller → Response đi <b>ngược</b> qua route middleware rồi global (vào sau thì ra trước) → gửi về trình duyệt → <code>terminate()</code>.',
+ '<b>terminate():</b> sau khi gửi response, Kernel gọi <code>terminate($request, $response)</code> của middleware <b>route trước, global sau</b> (nếu middleware có method này). Lưu ý: Laravel <code>make()</code> lại middleware, nên đó là <b>instance mới</b>; muốn dùng chung dữ liệu giữa <code>handle()</code> và <code>terminate()</code> thì đăng ký middleware bằng <code>$app->singleton()</code>.',
+ '<b>Laravel 5.x – 9.x:</b> khai báo trong <code>app/Http/Kernel.php</code> (kế thừa <code>Illuminate\\Foundation\\Http\\Kernel</code>) bằng các property <code>$middleware</code>, <code>$middlewareGroups</code>, <code>$routeMiddleware</code>; muốn đổi thứ tự thì override <code>$middlewarePriority</code>. Nhóm <code>web</code>/<code>api</code> được gắn cho file route trong <code>app/Providers/RouteServiceProvider.php</code>: <code>Route::middleware(\'web\')->group(base_path(\'routes/web.php\'))</code>.',
+ '<b>Laravel 10:</b> vẫn dùng <code>app/Http/Kernel.php</code>, nhưng <code>$routeMiddleware</code> được đổi tên thành <b><code>$middlewareAliases</code></b> cho đúng nghĩa (tên cũ vẫn chạy, đã đánh dấu deprecated).',
+ '<b>Laravel 11, 12, 13:</b> skeleton gọn lại, <b>không còn</b> <code>app/Http/Kernel.php</code> và <code>RouteServiceProvider</code>. Danh sách mặc định nằm trong framework (<code>Illuminate\\Foundation\\Configuration\\Middleware</code>); bạn chỉ khai báo phần thay đổi trong <code>bootstrap/app.php</code> qua <code>->withMiddleware(function (Middleware $middleware) {...})</code>: <code>append()</code>/<code>prepend()</code> cho global, <code>web(append: ...)</code>/<code>api(...)</code>/<code>group()</code> cho nhóm, <code>alias()</code> cho alias, <code>priority()</code> hoặc <code>appendToPriorityList()</code>/<code>prependToPriorityList()</code> cho thứ tự. <code>->withRouting(web: ..., api: ...)</code> thay cho RouteServiceProvider. File <code>routes/api.php</code> mặc định không có, tạo bằng <code>php artisan install:api</code>.',
+ '<b>Đổi tên lớp CSRF theo phiên bản:</b> ≤10 là <code>App\\Http\\Middleware\\VerifyCsrfToken</code> (nằm trong app); Laravel 11 dùng <code>ValidateCsrfToken</code> của framework, chỉnh ngoại lệ bằng <code>$middleware->validateCsrfTokens(except: [...])</code>; Laravel 13 (bản trong project mẫu) dùng <code>PreventRequestForgery</code> trong nhóm <code>web</code>, hai tên cũ vẫn còn và kế thừa nó.',
+ '<b>Nâng cấp từ 10 lên 11+:</b> không bắt buộc chuyển cấu trúc. Laravel vẫn chạy được với <code>app/Http/Kernel.php</code> cũ, nên khi gặp dự án cũ cần xem dự án đang dùng kiểu nào trước khi thêm middleware.',
+ '<b>Gợi ý cách nói:</b> "Global chạy cho mọi request; group gom middleware cho cả nhóm route như web, api; alias là tên ngắn để gắn riêng từng route như auth, throttle; priority không chạy gì, chỉ sắp lại thứ tự middleware của route, ví dụ session trước auth. Thứ tự là global, rồi route middleware đã sắp theo priority, controller, rồi response đi ngược ra. Laravel 10 trở về trước khai báo trong <code>app/Http/Kernel.php</code>, từ Laravel 11 khai báo trong <code>bootstrap/app.php</code> bằng <code>withMiddleware()</code>."'],
+`// ===== Laravel ≤ 10: app/Http/Kernel.php =====
+class Kernel extends HttpKernel
+{
+    protected $middleware = [                       // GLOBAL
+        \\App\\Http\\Middleware\\TrustProxies::class,
+        \\Illuminate\\Http\\Middleware\\HandleCors::class,
+        \\App\\Http\\Middleware\\PreventRequestsDuringMaintenance::class,
+        \\App\\Http\\Middleware\\TrimStrings::class,
+    ];
+
+    protected $middlewareGroups = [                 // GROUP
+        'web' => [
+            \\App\\Http\\Middleware\\EncryptCookies::class,
+            \\Illuminate\\Session\\Middleware\\StartSession::class,
+            \\App\\Http\\Middleware\\VerifyCsrfToken::class,
+            \\Illuminate\\Routing\\Middleware\\SubstituteBindings::class,
+        ],
+        'api' => ['throttle:api', \\Illuminate\\Routing\\Middleware\\SubstituteBindings::class],
+    ];
+
+    // Laravel ≤ 9: $routeMiddleware  |  Laravel 10: $middlewareAliases
+    protected $middlewareAliases = [                // ALIAS
+        'auth'     => \\App\\Http\\Middleware\\Authenticate::class,
+        'throttle' => \\Illuminate\\Routing\\Middleware\\ThrottleRequests::class,
+        'admin'    => \\App\\Http\\Middleware\\EnsureUserIsAdmin::class,
+    ];
+
+    // PRIORITY: không bắt buộc, override khi cần đổi thứ tự
+    // protected $middlewarePriority = [ StartSession::class, Authenticate::class, ... ];
+}
+
+// ===== Laravel 11 / 12 / 13: bootstrap/app.php =====
+return Application::configure(basePath: dirname(__DIR__))
+    ->withRouting(
+        web: __DIR__.'/../routes/web.php',          // tự gắn nhóm 'web'
+        api: __DIR__.'/../routes/api.php',          // tự gắn nhóm 'api' (sau install:api)
+    )
+    ->withMiddleware(function (Middleware $middleware) {
+        $middleware->append(LogRequest::class);                 // GLOBAL (thêm vào cuối)
+        $middleware->web(append: [SetLocale::class]);           // GROUP 'web'
+        $middleware->alias(['admin' => EnsureUserIsAdmin::class]); // ALIAS
+        $middleware->appendToPriorityList(                      // PRIORITY
+            \\Illuminate\\Session\\Middleware\\StartSession::class,
+            SetLocale::class,
+        );
+    })
+    ->create();
+
+// ===== Gắn vào route (mọi phiên bản) =====
+Route::get('/dashboard', DashboardController::class)
+    ->middleware(['auth', 'throttle:60,1']);     // alias + tham số
+Route::middleware('auth')->group(function () {
+    Route::get('/orders', [OrderController::class, 'index']);
+    Route::get('/help', HelpController::class)->withoutMiddleware('auth'); // bỏ 1 middleware của nhóm
+});
+
+// Bỏ CSRF cho webhook Stripe:
+// ≤ 10 : thêm 'webhook/stripe' vào $except trong App\\Http\\Middleware\\VerifyCsrfToken
+// 11+  : $middleware->validateCsrfTokens(except: ['webhook/stripe']);
+
+// Thứ tự với GET /dashboard trong web.php:
+// Global → [web: EncryptCookies, ..., StartSession, ..., CSRF, SubstituteBindings] + [auth, throttle]
+//        → sắp theo priority: StartSession → auth → throttle → SubstituteBindings
+//        → Controller → Response đi ngược → terminate(): route trước, global sau`],
 
 ['db',2,'Index B-Tree hoạt động thế nào? Quy tắc leftmost prefix của composite index?',[
  'InnoDB dùng B+Tree; clustered index là khoá chính, secondary index lưu giá trị cột + PK.',
