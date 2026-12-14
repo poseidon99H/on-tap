@@ -620,6 +620,9 @@ public function bootstrapWith(array $bootstrappers)
  '<b>Alias</b> (<code>$middlewareAliases</code>, tên cũ <code>$routeMiddleware</code>) — đặt tên ngắn (<code>auth</code>, <code>throttle</code>, <code>can</code>, <code>verified</code>) cho middleware dùng riêng từng route. Chỉ chạy ở route nào <b>được gắn</b> <code>->middleware(\'auth\')</code>. Có thể truyền tham số: <code>throttle:60,1</code>, <code>can:update,post</code>.',
  '<b>Priority</b> (<code>$middlewarePriority</code>) — <b>không phải một loại middleware để chạy</b>, mà là quy tắc sắp xếp lại thứ tự. Ví dụ đảm bảo <code>StartSession</code> luôn chạy trước <code>Authenticate</code>, và <code>Authenticate</code> trước <code>SubstituteBindings</code> (để không lộ dữ liệu model cho người chưa đăng nhập). Chỉ áp dụng cho middleware của route, <b>không</b> sắp lại global. Middleware không có trong danh sách priority giữ nguyên vị trí tương đối.',
  '<b>Thứ tự gọi:</b> Request → Global (theo thứ tự khai báo) → Router tìm route khớp URL → gom middleware của route: nhóm trước, middleware gắn riêng route sau, bỏ những cái <code>withoutMiddleware()</code>, rồi sắp lại theo Priority → Controller → Response đi <b>ngược</b> qua route middleware rồi global (vào sau thì ra trước) → gửi về trình duyệt → <code>terminate()</code>.',
+ '<b>Chỗ chuyển từ middleware sang Router:</b> nằm ở dòng cuối <code>sendRequestThroughRouter()</code>: <code>(new Pipeline($app))->send($request)->through($this->middleware)->then($this->dispatchToRouter())</code>. Pipeline cho request đi lần lượt qua từng middleware trong <code>through()</code>; khi middleware <b>cuối cùng</b> gọi <code>$next($request)</code>, Pipeline gọi closure truyền vào <code>then()</code>, tức là <b>điểm đến cuối cùng</b>. Nếu một middleware <code>return</code> response luôn mà không gọi <code>$next</code> (ví dụ chưa đăng nhập thì redirect), request dừng tại đó, không tới Router.',
+ '<b>Pipeline dựng "củ hành" thế nào:</b> <code>then()</code> dùng <code>array_reduce(array_reverse($pipes), ...)</code>, quấn closure đích bên trong cùng, mỗi middleware là một lớp bọc ngoài. Vì vậy code trước <code>$next()</code> chạy theo thứ tự đi vào, code sau <code>$next()</code> chạy theo thứ tự ngược lại khi response đi ra.',
+ '<b>Router làm tiếp:</b> <code>dispatchToRouter()</code> đặt lại request vào container rồi gọi <code>$router->dispatch($request)</code> → <code>findRoute()</code> (khớp URL, không thấy thì 404) → <code>runRoute()</code> → <code>runRouteWithinStack()</code>: dựng <b>một Pipeline thứ hai</b> với middleware của route (group + alias, đã sắp theo priority), và đích <code>then()</code> lần này là <code>$route->run()</code>, tức là gọi controller. Từ controller trở đi luồng đơn giản: chạy action, trả về view/JSON/model, <code>prepareResponse()</code> đổi thành Response.',
  '<b>terminate():</b> sau khi gửi response, Kernel gọi <code>terminate($request, $response)</code> của middleware <b>route trước, global sau</b> (nếu middleware có method này). Lưu ý: Laravel <code>make()</code> lại middleware, nên đó là <b>instance mới</b>; muốn dùng chung dữ liệu giữa <code>handle()</code> và <code>terminate()</code> thì đăng ký middleware bằng <code>$app->singleton()</code>.',
  '<b>Laravel 5.x – 9.x:</b> khai báo trong <code>app/Http/Kernel.php</code> (kế thừa <code>Illuminate\\Foundation\\Http\\Kernel</code>) bằng các property <code>$middleware</code>, <code>$middlewareGroups</code>, <code>$routeMiddleware</code>; muốn đổi thứ tự thì override <code>$middlewarePriority</code>. Nhóm <code>web</code>/<code>api</code> được gắn cho file route trong <code>app/Providers/RouteServiceProvider.php</code>: <code>Route::middleware(\'web\')->group(base_path(\'routes/web.php\'))</code>.',
  '<b>Laravel 10:</b> vẫn dùng <code>app/Http/Kernel.php</code>, nhưng <code>$routeMiddleware</code> được đổi tên thành <b><code>$middlewareAliases</code></b> cho đúng nghĩa (tên cũ vẫn chạy, đã đánh dấu deprecated).',
@@ -690,7 +693,33 @@ Route::middleware('auth')->group(function () {
 // Thứ tự với GET /dashboard trong web.php:
 // Global → [web: EncryptCookies, ..., StartSession, ..., CSRF, SubstituteBindings] + [auth, throttle]
 //        → sắp theo priority: StartSession → auth → throttle → SubstituteBindings
-//        → Controller → Response đi ngược → terminate(): route trước, global sau`],
+//        → Controller → Response đi ngược → terminate(): route trước, global sau
+
+// ===== Chỗ chuyển từ middleware sang Router (Foundation/Http/Kernel.php) =====
+return (new Pipeline($this->app))
+    ->send($request)
+    ->through($this->middleware)            // Pipeline 1: middleware global
+    ->then($this->dispatchToRouter());      // <- điểm đến cuối cùng: Router
+
+protected function dispatchToRouter()
+{
+    return function ($request) {
+        $this->app->instance('request', $request);
+        return $this->router->dispatch($request);   // findRoute() -> runRoute()
+    };
+}
+
+// Routing/Router.php
+protected function runRouteWithinStack(Route $route, Request $request)
+{
+    $middleware = $this->gatherRouteMiddleware($route);  // group + alias, sắp theo priority
+    return (new Pipeline($this->container))
+        ->send($request)
+        ->through($middleware)              // Pipeline 2: middleware của route
+        ->then(fn ($request) => $this->prepareResponse(
+            $request, $route->run()         // <- gọi controller
+        ));
+}`],
 
 ['db',2,'Index B-Tree hoạt động thế nào? Quy tắc leftmost prefix của composite index?',[
  'InnoDB dùng B+Tree; clustered index là khoá chính, secondary index lưu giá trị cột + PK.',
