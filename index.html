@@ -729,6 +729,77 @@ protected function runRouteWithinStack(Route $route, Request $request)
             $request, $route->run()         // <- gọi controller
         ));
 }`],
+['fw',2,'Controller return một mảng, một model hay một view, làm sao Laravel biết gửi gì về client? (chuyển giá trị thành Response)',[
+ '<b>Khung trả lời 3 ý:</b> chuyển đổi ở <b>đâu</b> (Router), <b>làm gì</b> (<code>prepareResponse()</code> → <code>toResponse()</code>), và <b>theo quy tắc nào</b> (dựa vào kiểu dữ liệu trả về).',
+ '<b>Ở đâu:</b> sau khi controller return, giá trị quay về Router. Trong <code>runRouteWithinStack()</code>, đích của Pipeline route là <code>$this->prepareResponse($request, $route->run())</code>. <code>prepareResponse()</code> phát event <code>PreparingResponse</code>, gọi static <code>Router::toResponse()</code>, rồi phát <code>ResponsePrepared</code>.',
+ '<b>Quy tắc 1 — Responsable</b> được xét <b>đầu tiên</b>: nếu giá trị implement <code>Illuminate\\Contracts\\Support\\Responsable</code> (ví dụ API Resource) thì gọi <code>toResponse($request)</code> của nó, rồi kết quả tiếp tục đi qua các quy tắc dưới.',
+ '<b>Quy tắc 2 — đã là Response:</b> <code>Response</code>, <code>JsonResponse</code>, <code>RedirectResponse</code>, download, stream (đều là <code>Symfony\\Component\\HttpFoundation\\Response</code>) thì giữ nguyên. Response kiểu PSR-7 được đổi sang Symfony Response.',
+ '<b>Quy tắc 3 — Model vừa tạo mới</b> (<code>$model->wasRecentlyCreated === true</code>, ví dụ return kết quả <code>Product::create()</code>) → <code>JsonResponse</code> với status <b>201</b>.',
+ '<b>Quy tắc 4 — dữ liệu chuyển được thành JSON:</b> mảng, Collection, Model, Paginator (là <code>Arrayable</code>/<code>Jsonable</code>), <code>JsonSerializable</code>, <code>ArrayObject</code>, <code>stdClass</code> → <code>JsonResponse</code> status 200.',
+ '<b>Quy tắc 5 — còn lại</b> (chuỗi, số, view, <code>Str::of()</code>) → <code>Response</code> HTML (<code>Content-Type: text/html</code>), status 200. View được render thành chuỗi HTML khi gán vào Response.',
+ '<b>Cuối cùng:</b> nếu status là 304 thì gọi <code>setNotModified()</code> (bỏ body), sau đó <code>$response->prepare($request)</code> chuẩn hoá header theo HTTP (Content-Type, charset, Content-Length, bỏ body với request HEAD…). Response đi ngược qua các middleware rồi <code>send()</code> về client.',
+ '<b>Ý phụ — chỉ giá trị ra khỏi controller mới được chuyển đổi:</b> <code>return</code> trong service hay repository là PHP thuần, Laravel không can thiệp. Vì vậy service nên trả về dữ liệu nghiệp vụ, còn việc định dạng response (view, Resource, status code) là trách nhiệm của controller.',
+ '<b>Ý phụ — Responsable là điểm mở rộng:</b> có thể tự viết class implement <code>toResponse($request)</code> để đóng gói logic trả response (xuất PDF, file Excel, trả JSON hoặc view tuỳ <code>$request->expectsJson()</code>) rồi return thẳng từ controller, giúp controller gọn.',
+ '<b>Ý phụ — vì sao nên dùng API Resource thay vì return model:</b> kiểm soát field (ẩn password, token), định dạng thống nhất, tách cấu trúc DB khỏi cấu trúc API (đổi tên cột không làm vỡ client), field có điều kiện (<code>whenLoaded()</code> để không vô tình gây N+1).',
+ '<b>Ý phụ — middleware có thể trả về sớm</b> (ví dụ redirect khi chưa đăng nhập) mà không gọi <code>$next</code>. Với middleware của route, kết quả đó vẫn được <code>runRoute()</code> chuẩn hoá qua <code>prepareResponse()</code>.',
+ '<b>Ý phụ — Exception</b> cũng được Exception Handler đổi thành Response (trang lỗi HTML, JSON lỗi 422 cho validation, 404 cho <code>ModelNotFoundException</code>…), nên client luôn nhận được một HTTP response hợp lệ.',
+ '<b>Mẫu trả lời ngắn (20–30 giây):</b> "Sau khi controller return, giá trị đó được trả về cho Router. Router gọi <code>prepareResponse()</code>, bên trong dùng <code>toResponse()</code> để chuyển giá trị thành một object Response chuẩn, dựa trên kiểu dữ liệu: nếu đã là Response như redirect, download, <code>response()->json()</code> thì giữ nguyên; nếu implement <code>Responsable</code> như API Resource thì gọi <code>toResponse()</code> của nó; mảng, Collection, Model hay object chuyển được thành JSON thì thành <code>JsonResponse</code>, riêng model vừa được tạo mới thì trả status 201; còn lại như chuỗi hoặc view thì bọc thành Response HTML với status 200. Cuối cùng gọi <code>prepare()</code> để chuẩn hoá header theo HTTP, rồi Response đi ngược qua các middleware và được <code>send()</code> về client."',
+ '<b>Mẹo khi trả lời:</b> nói tên hàm và class (<code>Router::prepareResponse</code>, <code>toResponse</code>, <code>Responsable</code>, <code>JsonResponse</code>) và nhắc chi tiết 201 cho model vừa tạo. Đây là chi tiết nhỏ nhưng cho thấy bạn đã đọc source.'],
+`// Illuminate/Routing/Router.php (Laravel 13, rút gọn)
+public function prepareResponse($request, $response)
+{
+    $this->events->dispatch(new PreparingResponse($request, $response));
+    return tap(static::toResponse($request, $response), function ($response) use ($request) {
+        $this->events->dispatch(new ResponsePrepared($request, $response));
+    });
+}
+
+public static function toResponse($request, $response)
+{
+    if ($response instanceof Responsable) {                 // 1. API Resource, class tự viết
+        $response = $response->toResponse($request);
+    }
+
+    if ($response instanceof PsrResponseInterface) {        // PSR-7 -> Symfony
+        $response = (new HttpFoundationFactory)->createResponse($response);
+    } elseif ($response instanceof Model && $response->wasRecentlyCreated) {
+        $response = new JsonResponse($response, 201);       // 3. model vừa tạo -> 201
+    } elseif ($response instanceof Stringable) {
+        $response = new Response($response->__toString(), 200, ['Content-Type' => 'text/html']);
+    } elseif (! $response instanceof SymfonyResponse &&
+              ($response instanceof Arrayable || $response instanceof Jsonable ||
+               $response instanceof ArrayObject || $response instanceof JsonSerializable ||
+               $response instanceof stdClass || is_array($response))) {
+        $response = new JsonResponse($response);            // 4. mảng, Collection, Model -> JSON 200
+    } elseif (! $response instanceof SymfonyResponse) {
+        $response = new Response($response, 200, ['Content-Type' => 'text/html']); // 5. chuỗi, view
+    }                                                       // 2. đã là Response -> giữ nguyên
+
+    if ($response->getStatusCode() === Response::HTTP_NOT_MODIFIED) {
+        $response->setNotModified();
+    }
+    return $response->prepare($request);                    // chuẩn hoá header
+}
+
+// Ví dụ trong controller:
+return ['ok' => true];                       // JsonResponse 200
+return Product::all();                       // JsonResponse 200 (Collection)
+return Product::create($data);               // JsonResponse 201 (wasRecentlyCreated)
+return new ProductResource($product);        // Responsable -> JsonResponse
+return view('products.index');               // Response HTML 200
+return redirect()->route('home');            // RedirectResponse, giữ nguyên
+
+// Responsable tự viết:
+class ExportOrders implements Responsable
+{
+    public function __construct(private Collection $orders) {}
+    public function toResponse($request)
+    {
+        return $request->expectsJson()
+            ? response()->json($this->orders)
+            : response()->streamDownload(fn () => $this->writeCsv(), 'orders.csv');
+    }
+}`],
 
 ['db',2,'Index B-Tree hoạt động thế nào? Quy tắc leftmost prefix của composite index?',[
  'InnoDB dùng B+Tree; clustered index là khoá chính, secondary index lưu giá trị cột + PK.',
