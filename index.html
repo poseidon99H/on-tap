@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ôn phỏng vấn PHP Developer</title>
+<meta name="claude:search" content="Trang ôn tập phỏng vấn cho vị trí PHP Developer (Laravel, MySQL, thương mại điện tử, Stripe, bảo mật, Git/CI-CD, tài liệu BD/Detail Design). Người dùng lật thẻ câu hỏi theo phương pháp nhắc lại ngắt quãng Leitner, tra cứu ngân hàng câu hỏi, luyện phỏng vấn thử có bấm giờ và tự chấm điểm, rồi xem tiến độ theo từng yêu cầu của JD. Giống flashcard Anki kết hợp mock interview, giao diện trắng chữ đen với màu xanh mòng két.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e4eaec);--mute:light-dark(#5b6168,#97a3a9);
+--rule:light-dark(#dcdfe2,#233037);--soft:light-dark(#f3f6f6,#132024);--teal:light-dark(#0b5d63,#5cc0c4);
+--teal-ink:light-dark(#ffffff,#06272a);--red:light-dark(#b3261e,#ff8a80);--amber:light-dark(#8a5a00,#f2c46d);--green:light-dark(#2e6b34,#8fd18f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font:14px/1.5 ui-monospace,Consolas,monospace;background:var(--soft);padding:1px 5px;border-radius:4px}
+pre{background:var(--soft);border:1px solid var(--rule);border-radius:8px;padding:12px 14px;margin:10px 0}pre code{background:none;padding:0}
+html{scroll-padding-top:72px}
+h1,h2,h3{font-family:Lora,"Times New Roman",serif;font-weight:700;line-height:1.1;margin:0}
+h1{font-size:clamp(30px,5vw,46px)}h2{font-size:clamp(24px,3.4vw,32px)}h3{font-size:19px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,3vw,32px)}
+header{border-bottom:1px solid var(--rule);padding:28px 0 0}
+.sub{color:var(--mute);margin:8px 0 18px;max-width:70ch}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav a{flex:none;padding:12px 16px;color:var(--mute);text-decoration:none;font-weight:600;border-bottom:3px solid transparent}
+nav a[aria-current=page]{color:var(--teal);border-color:var(--teal)}
+nav a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+main{padding:28px 0 64px}
+section[hidden]{display:none}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--teal)}
+button.pri{background:var(--teal);color:var(--teal-ink);border-color:var(--teal)}
+button.sm{min-height:36px;padding:0 12px;font-size:14px}
+select,input[type=search],input[type=number],textarea{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:8px;min-height:44px;padding:8px 12px}
+textarea{width:100%;min-height:96px;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:36px;padding:0 14px;border-radius:999px;font-weight:500;font-size:14px}
+.chip[aria-pressed=true]{background:var(--teal);color:var(--teal-ink);border-color:var(--teal)}
+.tag{display:inline-block;font-size:13px;font-weight:600;color:var(--teal);margin-right:10px}
+.lvl{font-size:13px;color:var(--mute)}
+.muted{color:var(--mute)}
+/* study */
+.study{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:32px;align-items:start}
+.card{border:1px solid var(--rule);border-radius:14px;padding:clamp(20px,3vw,36px);min-height:420px;display:flex;flex-direction:column;gap:16px;background:var(--bg)}
+.card .q{font-family:Lora,"Times New Roman",serif;font-size:clamp(22px,2.8vw,30px);line-height:1.25}
+.ans{border-top:1px solid var(--rule);padding-top:16px}
+.ans ul{margin:0;padding-left:20px}.ans li{margin:6px 0}
+.rate{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:auto}
+.rate button{height:auto;padding:10px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.rate small{font-weight:400;color:var(--mute);font-size:13px}
+.rate .r1{border-color:var(--red);color:var(--red)}.rate .r3{border-color:var(--green);color:var(--green)}
+.side{display:flex;flex-direction:column;gap:22px}
+.big{font-family:Lora,"Times New Roman",serif;font-size:44px;line-height:1;color:var(--teal)}
+.boxes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;align-items:end;height:110px}
+.boxes div{background:var(--teal);border-radius:4px 4px 0 0;min-height:3px;position:relative}
+.boxes div:first-child{background:var(--rule)}
+.blab{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;font-size:13px;color:var(--mute);text-align:center}
+details.note summary{cursor:pointer;color:var(--teal);font-weight:600;min-height:32px}
+kbd{font:13px ui-monospace,monospace;border:1px solid var(--rule);border-bottom-width:2px;border-radius:4px;padding:0 5px}
+/* list */
+.filters{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 8px}
+.filters input{flex:1 1 260px}
+.qi{border-bottom:1px solid var(--rule)}
+.qi>summary{list-style:none;cursor:pointer;padding:16px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:baseline}
+.qi>summary::-webkit-details-marker{display:none}
+.qi .qt{font-weight:600}
+.qi .body{padding:0 0 20px}
+.st{font-size:13px;font-weight:600;white-space:nowrap}
+.st0{color:var(--mute)}.st1{color:var(--amber)}.st2{color:var(--green)}
+/* mock */
+.setup{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px;margin:20px 0}
+.setup label{display:flex;gap:10px;align-items:center;min-height:40px}
+.setup input[type=checkbox]{width:20px;height:20px;accent-color:var(--teal)}
+.timer{height:8px;background:var(--soft);border-radius:99px;overflow:hidden}
+.timer div{height:100%;background:var(--teal);transition:width 1s linear}
+.timer.warn div{background:var(--red)}
+.score{display:flex;gap:8px;flex-wrap:wrap}
+.score button{width:52px;padding:0}
+.score button[aria-pressed=true]{background:var(--teal);color:var(--teal-ink)}
+/* progress */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);margin:20px 0 32px}
+.kpis div{padding:18px 16px 18px 0}
+.kpis b{display:block;font-family:Lora,"Times New Roman",serif;font-size:36px;line-height:1.1}
+.two{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:40px}
+.row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 48px;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--rule)}
+.row .req{font-size:15px}.row .req small{display:block;color:var(--mute);font-size:13px}
+.bar{height:12px;background:var(--soft);border-radius:3px;overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.bar .b2{background:var(--teal)}.bar .b1{background:color-mix(in srgb,var(--teal) 40%,transparent)}
+.pct{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--mute);margin:8px 0}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:var(--teal)}
+.legend span.l1::before{background:color-mix(in srgb,var(--teal) 40%,transparent)}
+.legend span.l0::before{background:var(--soft);border:1px solid var(--rule)}
+ol.steps{padding-left:20px}ol.steps li{margin:8px 0}
+.confirm{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}
+footer{border-top:1px solid var(--rule);padding:20px 0;color:var(--mute);font-size:14px}
+@media(max-width:900px){.study,.two{grid-template-columns:minmax(0,1fr)}.card{min-height:360px}}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) 48px}.row .bar{grid-column:1/-1;grid-row:2}}
+@media(prefers-reduced-motion:reduce){.timer div{transition:none}}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <h1>Ôn phỏng vấn PHP Developer</h1>
+  <p class="sub">Bám theo JD vị trí PHP (4+ năm) tại NTQ Solution: PHP &amp; Laravel/Symfony/CakePHP, MySQL và tối ưu, thương mại điện tử, Stripe, bảo mật, Git/CI-CD, tài liệu BD/Detail Design cho dự án Nhật.</p>
+  <nav aria-label="Chế độ">
+   <a href="#on-the">Lật thẻ</a>
+   <a href="#cau-hoi">Ngân hàng câu hỏi</a>
+   <a href="#phong-van">Phỏng vấn thử</a>
+   <a href="#tien-do">Tiến độ &amp; mẹo</a>
+  </nav>
+ </div>
+</header>
+
+<main class="wrap">
+ <!-- STUDY -->
+ <section id="v-on-the">
+  <div class="chips" id="s-topics" aria-label="Lọc chủ đề"></div>
+  <div class="study" style="margin-top:20px">
+   <div class="card" id="s-card" aria-live="polite"></div>
+   <aside class="side">
+    <div><div class="big" id="s-left">0</div><div class="muted">thẻ còn lại trong lượt này</div></div>
+    <div>
+     <h3 style="margin-bottom:10px">Hộp Leitner</h3>
+     <div class="boxes" id="s-boxes"></div>
+     <div class="blab"><span>Mới</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
+     <p class="muted" style="font-size:14px;margin:10px 0 0">Nhớ rõ → lên hộp, ôn lại sau 1/3/7/14/30 ngày. Chưa nhớ → về hộp 1, gặp lại ngay trong lượt.</p>
+    </div>
+    <div class="muted" style="font-size:14px"><kbd>Space</kbd> hiện đáp án · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> tự đánh giá</div>
+   </aside>
+  </div>
+ </section>
+
+ <!-- LIST -->
+ <section id="v-cau-hoi" hidden>
+  <h2>Ngân hàng câu hỏi</h2>
+  <div class="filters">
+   <input type="search" id="l-q" placeholder="Tìm: index, Stripe, N+1, STAR…" aria-label="Tìm câu hỏi">
+   <select id="l-t" aria-label="Chủ đề"></select>
+   <select id="l-l" aria-label="Mức độ"><option value="">Mọi mức độ</option><option value="1">Cơ bản</option><option value="2">Trung cấp</option><option value="3">Nâng cao</option></select>
+   <select id="l-s" aria-label="Trạng thái"><option value="">Mọi trạng thái</option><option value="0">Chưa học</option><option value="1">Đang học</option><option value="2">Đã thuộc</option></select>
+  </div>
+  <p class="muted" id="l-count"></p>
+  <div id="l-list"></div>
+ </section>
+
+ <!-- MOCK -->
+ <section id="v-phong-van" hidden>
+  <div id="m-setup">
+   <h2>Phỏng vấn thử</h2>
+   <p class="sub">Câu hỏi được rút ngẫu nhiên, ưu tiên chủ đề bạn đang yếu. Trả lời thành tiếng trong thời gian giới hạn, ghi ý chính, rồi mới xem gợi ý và tự chấm 1–5.</p>
+   <div class="setup">
+    <div><h3 style="margin-bottom:8px">Chủ đề</h3><div id="m-topics"></div></div>
+    <div>
+     <h3 style="margin-bottom:8px">Cấu hình</h3>
+     <label>Số câu <select id="m-n"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></label>
+     <label>Thời gian mỗi câu <select id="m-sec"><option value="90">1,5 phút</option><option value="120" selected>2 phút</option><option value="180">3 phút</option><option value="300">5 phút</option></select></label>
+     <label><input type="checkbox" id="m-weak" checked> Ưu tiên câu chưa thuộc</label>
+     <button class="pri" id="m-start" style="margin-top:12px">Bắt đầu phỏng vấn</button>
+    </div>
+   </div>
+  </div>
+  <div id="m-run" hidden></div>
+  <div id="m-sum" hidden></div>
+ </section>
+
+ <!-- PROGRESS -->
+ <section id="v-tien-do" hidden>
+  <h2 id="p-head">Tiến độ theo yêu cầu JD</h2>
+  <div class="kpis" id="p-kpis"></div>
+  <div class="two">
+   <div>
+    <h3>Mức độ sẵn sàng theo từng yêu cầu</h3>
+    <div class="legend"><span>Đã thuộc (hộp 4–5)</span><span class="l1">Đang học</span><span class="l0">Chưa học</span></div>
+    <div id="p-rows"></div>
+   </div>
+   <div>
+    <h3>Lịch sử phỏng vấn thử</h3>
+    <div id="p-hist"></div>
+   </div>
+  </div>
+
+  <div class="two" style="margin-top:48px">
+   <div>
+    <h2 style="margin-bottom:12px">Cách ôn hiệu quả</h2>
+    <ol class="steps">
+     <li><b>Nhớ chủ động (active recall):</b> tự trả lời thành tiếng trước khi bấm hiện đáp án. Đọc đáp án thụ động tạo cảm giác "đã biết" giả.</li>
+     <li><b>Lặp lại ngắt quãng (Leitner):</b> mỗi ngày chỉ ôn thẻ đến hạn. Thẻ nhớ rõ giãn dần 1 → 3 → 7 → 14 → 30 ngày; thẻ quên quay về hộp 1.</li>
+     <li><b>Gắn với kinh nghiệm thật:</b> với mỗi câu kỹ thuật, ghi vào ô "Câu trả lời của tôi" một ví dụ từ dự án bạn đã làm. Nhà tuyển dụng 4+ năm muốn nghe "tôi đã làm", không phải định nghĩa.</li>
+     <li><b>Câu hành vi theo STAR:</b> Situation (bối cảnh) → Task (nhiệm vụ của bạn) → Action (bạn làm gì, chi tiết) → Result (kết quả có số liệu). Chuẩn bị sẵn 4–5 câu chuyện dùng lại được.</li>
+     <li><b>Phỏng vấn thử có bấm giờ:</b> 2 phút/câu là nhịp phổ biến. Bắt đầu bằng ý chính, rồi mới đi chi tiết và trade-off.</li>
+     <li><b>Ưu tiên theo JD:</b> phần "Must have" (PHP, framework, MySQL, tối ưu, e-commerce, tài liệu BD/DD) trước; "Nice to have" (CI/CD, bảo mật, dự án Nhật, Stripe) sau.</li>
+    </ol>
+   </div>
+   <div>
+    <h2 style="margin-bottom:12px">Câu nên hỏi lại</h2>
+    <ol class="steps">
+     <li>Dự án em sẽ tham gia là sản phẩm gì, khách hàng thị trường nào, team bao nhiêu người?</li>
+     <li>Phiên bản PHP/Laravel và hạ tầng (DB, cache, queue, CI/CD) team đang dùng?</li>
+     <li>Tài liệu BD/DD do ai viết, mức độ chi tiết và ngôn ngữ (tiếng Nhật/Anh)?</li>
+     <li>Quy trình review code và test hiện tại thế nào?</li>
+     <li>NTQ Ranking đánh giá dựa trên tiêu chí gì, chu kỳ bao lâu?</li>
+     <li>30–60–90 ngày đầu, anh/chị kỳ vọng gì ở vị trí này?</li>
+    </ol>
+   </div>
+  </div>
+
+  <div style="margin-top:40px;border-top:1px solid var(--rule);padding-top:20px">
+   <span class="confirm" id="p-reset-box"><button id="p-reset">Xoá toàn bộ tiến độ</button></span>
+   <p class="muted" style="font-size:14px">Tiến độ và ghi chú được lưu trong trình duyệt này, không đồng bộ sang máy khác.</p>
+  </div>
+ </section>
+</main>
+<footer><div class="wrap">Đáp án là gợi ý tóm tắt để ôn; hãy diễn đạt lại bằng kinh nghiệm của chính bạn.</div></footer>
+
+<script>
+{
+const T = {
+ php:'PHP & OOP', fw:'Laravel / Framework', db:'MySQL & tối ưu', perf:'Hiệu năng & kiến trúc',
+ ec:'E-commerce & Stripe', sec:'Bảo mật web', ops:'Git & CI/CD', doc:'Tài liệu BD/DD & dự án Nhật', beh:'Hành vi & kinh nghiệm'
+};
+const LV = {1:'Cơ bản',2:'Trung cấp',3:'Nâng cao'};
+// [topic, level, question, bullets[], code?]
+const RAW = [
+['php',1,'Abstract class và interface khác nhau thế nào? Khi nào dùng cái nào?',[
+ 'Interface: chỉ khai báo hợp đồng (method public, hằng số); một class implement nhiều interface.',
+ 'Abstract class: có thể chứa thuộc tính, method đã cài đặt, constructor; chỉ extends được một class.',
+ 'Dùng interface để định nghĩa khả năng (<code>PaymentGateway</code>, <code>Cacheable</code>) và để DI/mock dễ.',
+ 'Dùng abstract class khi các lớp con chia sẻ code chung (Template Method).']],
+['php',2,'Trait là gì? Xử lý xung đột tên method giữa hai trait ra sao?',[
+ 'Trait là cơ chế tái sử dụng code theo chiều ngang, "copy" method vào class khi biên dịch.',
+ 'Xung đột: dùng <code>insteadof</code> để chọn, <code>as</code> để đặt bí danh hoặc đổi visibility.',
+ 'Không lạm dụng: trait ẩn phụ thuộc, khó test; ưu tiên composition.'],
+`class Logger { use A, B { A::hello insteadof B; B::hello as helloB; } }`],
+['php',1,'So sánh == và ===. Bạn dùng cái nào trong dự án, vì sao? strict_types giúp gì?',[
+ '<code>==</code> so sánh sau khi ép kiểu (type juggling), <code>===</code> so sánh cả giá trị và kiểu.',
+ 'Vì sao code cũ hay dùng <code>==</code>: dữ liệu từ form, URL và (trước đây) từ DB đều là chuỗi, nên <code>"5" == 5</code> giúp code chạy ngay mà không phải ép kiểu.',
+ 'Cái giá phải trả là lỗi khó thấy: <code>null == false</code>, <code>"1e3" == "1000"</code>, <code>"0e123" == "0e456"</code> (lỗ hổng so sánh hash), <code>array_search()</code> trả về 0 bị hiểu là false. <code>in_array()</code> và <code>switch</code> mặc định cũng so sánh lỏng.',
+ 'PHP 8 đã sửa một phần: <code>0 == "abc"</code> giờ là false (trước PHP 8 là true).',
+ 'Thực tế hiện nay: mặc định dùng <code>===</code>, ép kiểu rõ ràng ngay khi nhận dữ liệu (validate, cast, enum), dùng <code>in_array($x, $arr, true)</code>, dùng <code>match</code> (so sánh chặt) thay cho <code>switch</code>, so sánh hash bằng <code>hash_equals()</code>/<code>password_verify()</code>. Có thể bắt buộc bằng PHPStan (strict rules) hoặc PHP-CS-Fixer (<code>strict_comparison</code>).',
+ '<code>==</code> chỉ dùng khi có chủ đích, ví dụ so sánh hai object cùng class có cùng giá trị thuộc tính (<code>===</code> trên object là so sánh cùng một instance).',
+ '<code>declare(strict_types=1)</code> đi cùng tinh thần đó: tham số và giá trị trả về kiểu vô hướng không bị ép kiểu ngầm, nên lỗi lộ ra sớm.',
+ '<b>Gợi ý cách nói:</b> "Code cũ dùng <code>==</code> vì dữ liệu vào đều là chuỗi, viết nhanh. Nhưng nó dễ sinh lỗi ngầm, nhất là với null, chuỗi số và hash. Hiện em mặc định dùng <code>===</code>, ép kiểu ngay khi nhận dữ liệu, bật strict_types và để PHPStan kiểm tra. <code>==</code> em chỉ dùng khi thật sự muốn so sánh lỏng, ví dụ so sánh giá trị hai object."'],
+`var_dump(null == false);              // true
+var_dump("1e3" == "1000");            // true  (cả hai được hiểu là số)
+var_dump("0e1234" == "0e9999");       // true  → nguy hiểm khi so sánh hash
+var_dump(in_array("abc", [0]));       // PHP 7: true, PHP 8: false
+var_dump(in_array("1", [1], true));   // false (so sánh chặt)
+
+$pos = array_search('a', ['a', 'b']); // 0
+if ($pos == false)  { /* chạy nhầm! */ }
+if ($pos === false) { /* đúng: chỉ khi không tìm thấy */ }`],
+['php',2,'Late static binding: self:: khác static:: thế nào?',[
+ '<code>self::</code> trỏ tới class nơi method được định nghĩa.',
+ '<code>static::</code> trỏ tới class được gọi lúc runtime (lớp con).',
+ 'Hay gặp trong factory: <code>return new static()</code> để lớp con trả về đúng kiểu của nó (Eloquent dùng nhiều).']],
+['php',2,'Kể các tính năng PHP 8.x bạn đã dùng thực tế.',[
+ '8.0: named arguments, <code>match</code>, nullsafe <code>?-></code>, union types, constructor property promotion, attributes, JIT.',
+ '8.1: enum, readonly property, first-class callable <code>strlen(...)</code>, fibers, <code>never</code>.',
+ '8.2: readonly class, DNF types; 8.3: typed class constants, <code>json_validate()</code>; 8.4: property hooks, asymmetric visibility.',
+ 'Nên kèm ví dụ: dùng enum cho trạng thái đơn hàng thay vì hằng số chuỗi.']],
+['php',2,'Giải thích SOLID kèm ví dụ trong PHP.',[
+ 'S – Single responsibility: Controller không tự gửi mail, tách ra Service/Job.',
+ 'O – Open/closed: thêm cổng thanh toán mới bằng class mới implement <code>PaymentGateway</code>, không sửa if-else.',
+ 'L – Liskov: lớp con thay thế được lớp cha mà không phá hành vi.',
+ 'I – Interface segregation: interface nhỏ, đúng mục đích.',
+ 'D – Dependency inversion: phụ thuộc vào interface, inject qua constructor.']],
+['php',2,'Dependency Injection là gì? DI container làm gì?',[
+ 'DI: phụ thuộc được truyền vào (constructor/setter) thay vì tự <code>new</code> bên trong → dễ thay thế, dễ test.',
+ 'Container: đăng ký cách tạo đối tượng (bind/singleton), tự resolve phụ thuộc bằng Reflection (autowiring).',
+ 'Service Locator (gọi container ở mọi nơi) bị coi là anti-pattern vì ẩn phụ thuộc.']],
+['php',1,'Các magic method thường dùng?',[
+ '<code>__construct</code>, <code>__destruct</code>, <code>__get/__set/__isset/__unset</code> (truy cập thuộc tính không tồn tại).',
+ '<code>__call/__callStatic</code> (Facade, Eloquent scope), <code>__invoke</code> (đối tượng gọi như hàm, single-action controller).',
+ '<code>__toString</code>, <code>__serialize/__unserialize</code>, <code>__clone</code>.']],
+['php',2,'Generator và yield giúp gì khi xử lý dữ liệu lớn?',[
+ 'Generator trả về từng phần tử khi được lặp, không nạp toàn bộ vào bộ nhớ.',
+ 'Ví dụ đọc file CSV 2 GB từng dòng, xuất dữ liệu export lớn.',
+ 'Laravel <code>cursor()</code>/<code>lazy()</code> dựa trên ý tưởng này.'],
+`function readRows(string $path): Generator {
+  $f = fopen($path, 'r');
+  while (($row = fgetcsv($f)) !== false) yield $row;
+  fclose($f);
+}`],
+['php',1,'Error và Exception khác nhau thế nào? Bạn tổ chức xử lý lỗi ra sao?',[
+ 'Cả hai implement <code>Throwable</code>; <code>Error</code> là lỗi engine (TypeError, DivisionByZeroError), <code>Exception</code> là lỗi nghiệp vụ.',
+ 'Tạo exception riêng theo domain (<code>OutOfStockException</code>), bắt ở tầng phù hợp, log kèm context.',
+ '<code>finally</code> để giải phóng tài nguyên; không nuốt lỗi im lặng.']],
+['php',2,'Autoload (Composer) hoạt động thế nào và nằm ở đâu trong vòng đời Laravel? composer.lock để làm gì?',[
+ '<b>Định nghĩa:</b> autoload là cơ chế giúp ta không phải tự viết danh sách <code>require</code>. Trong lúc code chạy, mỗi khi gặp một class chưa có trong bảng class của PHP, PHP gọi autoloader. Autoloader dùng tên class đầy đủ để suy ra đường dẫn file theo quy tắc của Composer, rồi require file đó. Việc nạp chỉ xảy ra khi cần (lazy), và mỗi class chỉ nạp một lần trong một request.',
+ '<b>Lazy theo luồng thực thi, không chỉ theo request:</b> request nào chạy qua dòng code dùng tới class nào thì class đó mới được nạp. Cùng một route, nếu đi vào nhánh <code>if</code> khác nhau thì số class được nạp cũng khác nhau.',
+ '<b>Ai gọi <code>spl_autoload_register</code>?</b> Code trong <code>app/</code> không tự gọi; Composer làm việc đó. Chuỗi gọi: <code>public/index.php</code> → <code>require vendor/autoload.php</code> → <code>vendor/composer/autoload_real.php</code> → <code>ClassLoader::register()</code> → <code>spl_autoload_register([$this, \'loadClass\'])</code>.',
+ '<b>Vì sao <code>autoload.php</code> chạy gần như đầu tiên mà tới router mới thấy class được require?</b> Vì <code>autoload.php</code> <b>không nạp class nào cả</b>. Nó chỉ <b>đăng ký một hàm callback</b> với PHP, giống để lại số điện thoại: "khi nào cần class mà không thấy thì gọi tôi". Hàm <code>loadClass</code> nằm trong bộ nhớ suốt request. Về sau, ở bất kỳ chỗ nào code chạy tới một class chưa có (<code>new</code>, gọi method/hằng static, <code>extends</code>/<code>implements</code>, <code>class_exists()</code>, container resolve type hint qua Reflection…; riêng <code>instanceof</code> thì không kích hoạt autoload), <b>chính PHP gọi lại nó</b>. Vì thế class của router, middleware, controller chỉ được require đúng lúc request chạy tới đó.',
+ '<b>Quy tắc tra file:</b> <code>loadClass()</code> tra classmap trước (<code>autoload_classmap.php</code>), rồi tới PSR-4 (<code>autoload_psr4.php</code>, ví dụ <code>App\\</code> → <code>app/</code>, nên <code>App\\Models\\User</code> → <code>app/Models/User.php</code>). Không tìm thấy thì trả về để autoloader tiếp theo thử, cuối cùng PHP báo "Class not found".',
+ '<b>Ngoại lệ không lazy:</b> mục <code>"files"</code> trong <code>composer.json</code> được require ngay khi nạp <code>vendor/autoload.php</code>. Ví dụ <code>helpers.php</code> chứa hàm <code>app()</code>, <code>config()</code>: hàm không có autoload, chỉ class/interface/trait/enum mới có.',
+ '<b>Laravel thêm một autoloader:</b> <code>AliasLoader</code> (đăng ký ở bước bootstrap <code>RegisterFacades</code>, tham số prepend = true nên chạy trước Composer) để tạo <code>class_alias</code> cho Facade, ví dụ <code>Route</code> → <code>Illuminate\\Support\\Facades\\Route</code>.',
+ '<b>Vị trí trong vòng đời:</b> sau khi kiểm tra <code>maintenance.php</code> và trước khi tạo Application. Vì vậy trang bảo trì của Laravel ≥ 8 không tốn chi phí autoload.',
+ '<b>Tối ưu:</b> <code>composer dump-autoload -o</code> (hoặc <code>install --optimize-autoloader</code>) dựng classmap đầy đủ để bỏ bước dò file; <code>--classmap-authoritative</code> không dò file ngoài classmap nữa; <code>--apcu-autoloader</code> cache kết quả tra. OPcache vẫn cache bytecode của từng file sau khi được require. Thêm namespace mới hoặc sửa <code>composer.json</code> → chạy <code>composer dump-autoload</code>.',
+ '<b>composer.lock:</b> ghi chính xác phiên bản đã cài nên mọi môi trường giống nhau; phải commit file này. Production dùng <code>composer install --no-dev --optimize-autoloader</code>.',
+ '<b>Gợi ý cách nói:</b> "Laravel không tự gọi <code>spl_autoload_register</code> trong code app. <code>index.php</code> require <code>vendor/autoload.php</code>, Composer chỉ đăng ký callback <code>ClassLoader::loadClass</code>, lúc đó chưa nạp class nào. Về sau khi gặp class chưa có, PHP gọi hàm này; nó tra classmap rồi PSR-4 để ra đường dẫn file và require. Class chỉ nạp khi luồng code thực sự dùng tới, mỗi request một lần. Laravel thêm <code>AliasLoader</code> cho Facade. Production em chạy <code>--optimize-autoloader</code> để dùng classmap."'],
+`Code chạy tới: new App\\Models\\User
+        │
+        ▼
+Bảng class (bộ nhớ PHP) đã có App\\Models\\User chưa?
+  ├── Có   ──▶ dùng luôn
+  └── Chưa ──▶ gọi autoloader của Composer
+                 │  tên class ──(classmap / PSR-4)──▶ app/Models/User.php
+                 ▼
+               require file từ ổ đĩa ──▶ class vào bảng ──▶ dùng
+
+// vendor/composer/ClassLoader.php (rút gọn, Composer 2.x)
+// Lúc require vendor/autoload.php: CHỈ đăng ký, chưa nạp class nào
+public function register($prepend = false)
+{
+    spl_autoload_register([$this, 'loadClass'], true, $prepend);
+}
+
+// Về sau, PHP tự gọi hàm này mỗi khi gặp class chưa có
+public function loadClass($class)
+{
+    if ($file = $this->findFile($class)) {   // classmap → PSR-4 → ...
+        $includeFile = self::$includeFile;
+        $includeFile($file);                  // lúc này mới require file
+        return true;
+    }
+    return null;                              // để autoloader khác thử tiếp
+}
+
+// Ai đăng ký autoloader (xem trong vendor/):
+// public/index.php
+//   └─ require vendor/autoload.php
+//        └─ vendor/composer/autoload_real.php
+//             └─ ClassLoader::register()
+//                  spl_autoload_register([$this, 'loadClass'], true, $prepend);
+// Laravel bootstrap RegisterFacades
+//   └─ AliasLoader::register()
+//        spl_autoload_register($this->load(...), true, true); // prepend`],
+['php',3,'PHP-FPM và OPcache hoạt động ra sao? Vòng đời một request PHP?',[
+ 'Mô hình shared-nothing: mỗi request khởi tạo lại trạng thái, kết thúc thì giải phóng.',
+ 'Nginx chuyển request qua FastCGI cho pool worker PHP-FPM (pm = static/dynamic/ondemand, <code>pm.max_children</code>).',
+ 'OPcache lưu bytecode đã biên dịch trong shared memory → bỏ bước parse/compile mỗi request; preload (PHP 7.4+).',
+ 'Octane/Swoole/RoadRunner giữ app trong bộ nhớ → nhanh hơn nhưng phải cẩn thận state rò rỉ giữa các request.']],
+['php',2,'Closure trong PHP: use, arrow function và bindTo?',[
+ 'Closure thường cần <code>use ($x)</code> để lấy biến ngoài (theo giá trị; <code>use (&$x)</code> theo tham chiếu).',
+ 'Arrow function <code>fn($x) => $x * $rate</code> tự bắt biến theo giá trị, chỉ một biểu thức.',
+ '<code>Closure::bind/bindTo</code> đổi <code>$this</code> và scope (macro trong Laravel dùng cách này).']],
+['php',2,'Bạn hay dùng design pattern nào trong dự án PHP?',[
+ 'Repository/Service tách logic nghiệp vụ khỏi controller và ORM.',
+ 'Strategy cho phí vận chuyển, cổng thanh toán; Factory tạo đối tượng theo cấu hình.',
+ 'Observer/Event cho tác vụ phụ sau khi đặt hàng (mail, điểm thưởng).',
+ 'Singleton: hạn chế, khó test; để container quản lý vòng đời thay vì tự viết.']],
+['php',1,'Bài code: đếm tần suất từ trong một chuỗi và trả về 3 từ xuất hiện nhiều nhất.',[
+ 'Chuẩn hoá chữ thường (<code>mb_strtolower</code> cho tiếng Việt), tách từ bằng regex Unicode.',
+ 'Dùng <code>array_count_values</code>, <code>arsort</code>, <code>array_slice</code>.',
+ 'Nói rõ độ phức tạp O(n log n) do sắp xếp.'],
+`function top3(string $s): array {
+  preg_match_all('/\\p{L}+/u', mb_strtolower($s), $m);
+  $c = array_count_values($m[0]);
+  arsort($c);
+  return array_slice($c, 0, 3, true);
+}`],
+['php',1,'declare(strict_types=1) là gì? Đặt ở đâu và có tác dụng thế nào?',[
+ 'Bật chế độ kiểu chặt cho kiểu vô hướng (<code>int</code>, <code>float</code>, <code>string</code>, <code>bool</code>): truyền sai kiểu sẽ ném <code>TypeError</code> thay vì bị ép kiểu ngầm.',
+ 'Phải là câu lệnh đầu tiên của file, và chỉ có hiệu lực trong file đó.',
+ 'Áp dụng cho lời gọi hàm phát ra từ file có khai báo (không phụ thuộc file định nghĩa hàm) và cho giá trị trả về của hàm khai báo trong file đó.',
+ 'Ngoại lệ duy nhất: <code>int</code> vẫn được chấp nhận khi tham số có kiểu <code>float</code>.',
+ 'Lợi ích: lỗi lộ ra sớm, code rõ ràng; thường bật ở mọi file mới và kiểm tra thêm bằng PHPStan.'],
+`<?php
+declare(strict_types=1);
+
+function add(int $a, int $b): int { return $a + $b; }
+
+add(1, 2);    // 3
+add('1', 2);  // TypeError (không có strict_types thì trả về 3)`],
+['php',2,'Vì sao $app = require_once __DIR__.\'/../bootstrap/app.php\' lại trả về một object? require khác require_once thế nào?',[
+ '<b>require/include là biểu thức, có giá trị trả về.</b> Nếu file được nạp có lệnh <code>return</code> ở cấp ngoài cùng, thì <code>require</code> trả về đúng giá trị đó. <code>bootstrap/app.php</code> kết thúc bằng <code>return Application::configure(...)->create();</code> (hoặc <code>return $app;</code> ở bản cũ), nên <code>$app</code> nhận được object <code>Illuminate\\Foundation\\Application</code>, tức Service Container.',
+ '<b>File không có <code>return</code></b> thì <code>require</code> trả về <code>1</code> khi thành công. Đây là cách file <code>config/*.php</code> của Laravel hoạt động: mỗi file <code>return [...]</code> một mảng, và <code>LoadConfiguration</code> lấy mảng đó bằng <code>require</code>.',
+ '<b>require khác require_once:</b> <code>require</code> nạp và chạy file mỗi lần gọi. <code>require_once</code> ghi nhớ file đã nạp (theo đường dẫn thật). Lần đầu nó trả về giá trị <code>return</code> của file; <b>từ lần thứ hai nó không chạy lại file và trả về <code>true</code></b>, không phải object.',
+ '<b>Hệ quả:</b> <code>index.php</code> dùng <code>require_once</code> vì mỗi request chỉ cần một Application và chỉ gọi một lần. Còn test (trait <code>CreatesApplication</code> ở Laravel ≤ 10; từ Laravel 11 là <code>Illuminate\\Foundation\\Testing\\TestCase::createApplication()</code>) dùng <code>require</code> để mỗi test có một Application <b>mới</b>. Nếu test dùng <code>require_once</code>, từ test thứ hai <code>$app</code> sẽ là <code>true</code> và gọi <code>$app->make()</code> sẽ lỗi.',
+ '<b>require khác include:</b> file không tồn tại thì <code>require</code> gây Fatal Error và dừng script; <code>include</code> chỉ cảnh báo (Warning), trả về <code>false</code> và chạy tiếp. Dùng <code>require</code> cho file bắt buộc phải có (autoload, bootstrap).',
+ '<b>Phạm vi biến:</b> code trong file được nạp dùng chung phạm vi với chỗ gọi <code>require</code>. Nạp bên trong hàm thì biến của file là biến cục bộ của hàm. Vì vậy dùng <code>return</code> để đưa giá trị ra ngoài sạch hơn là dựa vào biến toàn cục. Laravel còn nạp file config bằng <code>(fn () => require $path)()</code>: bọc trong closure để file config không đọc hay ghi nhầm biến của <code>LoadConfiguration</code>.',
+ '<b>Gợi ý cách nói:</b> "<code>require</code> là một biểu thức. <code>bootstrap/app.php</code> <code>return</code> object Application, nên <code>require_once</code> trả về object đó và gán vào <code>$app</code>. <code>require_once</code> chỉ chạy file lần đầu; lần sau trả <code>true</code>. Vì thế <code>index.php</code> dùng <code>require_once</code>, còn test dùng <code>require</code> để mỗi test có app mới."'],
+`// Chạy thật trên project Laravel 13 mẫu:
+require 'vendor/autoload.php';
+
+$a = require_once 'bootstrap/app.php';
+get_class($a);   // Illuminate\\Foundation\\Application
+
+$b = require_once 'bootstrap/app.php';
+var_dump($b);    // bool(true)  ← lần 2 KHÔNG chạy lại, KHÔNG trả object
+
+$c = require 'bootstrap/app.php';
+get_class($c);   // Illuminate\\Foundation\\Application
+var_dump($a === $c); // bool(false) ← require tạo Application MỚI
+
+// File không có return:
+var_dump(require 'noreturn.php');        // int(1)
+
+// File không tồn tại:
+var_dump(@include 'khong-ton-tai.php');  // bool(false), script chạy tiếp
+// require 'khong-ton-tai.php';          // Fatal error, script dừng
+
+// bootstrap/app.php (Laravel 11+):
+return Application::configure(basePath: dirname(__DIR__))
+    ->withRouting(...)
+    ->withMiddleware(...)
+    ->create();   // ← giá trị này chính là $app trong index.php`],
+
+['fw',3,'Mô tả chi tiết vòng đời một request trong Laravel.',[
+ '<b>Tóm tắt 1 câu:</b> Nginx → PHP-FPM → <code>public/index.php</code> → kiểm tra bảo trì → autoload → tạo Application → HTTP Kernel bootstrap → middleware → router → controller → response đi ngược qua middleware → gửi về client → terminate.',
+ '<b>Bước 0 – Web server:</b> mọi request được Nginx/Apache chuyển về <code>public/index.php</code> (front controller), chạy trong worker PHP-FPM.',
+ '<b>Bước 1 – Chế độ bảo trì, Laravel ≥ 8:</b> dòng đầu <code>index.php</code> là <code>if (file_exists($maintenance = __DIR__.\'/../storage/framework/maintenance.php\')) require $maintenance;</code>. File này do <code>php artisan down</code> sinh ra (cùng với file JSON <code>storage/framework/down</code>) và cả hai bị xoá khi <code>php artisan up</code>. Nó chạy <b>trước cả Composer autoload</b>, nên không boot framework: kiểm tra cookie bypass (<code>--secret</code>); nếu có <code>--render</code> thì trả luôn trang 503 dựng sẵn với chi phí gần như bằng 0. Nếu không có <code>--render</code>, request đi tiếp vào framework và middleware <code>PreventRequestsDuringMaintenance</code> trả 503.',
+ '<b>Bước 1 – Chế độ bảo trì, Laravel ≤ 7:</b> <code>index.php</code> không có đoạn này. <code>artisan down</code> chỉ tạo file JSON <code>storage/framework/down</code>, và việc kiểm tra nằm trong middleware <code>CheckForMaintenanceMode</code>. Tức là app phải autoload, boot toàn bộ provider rồi mới trả 503. Kết quả: tốn tài nguyên khi bảo trì, và nếu lỗi nằm ở bước boot (ví dụ đang deploy dở) thì trang bảo trì cũng có thể lỗi theo. Bypass dùng <code>--allow=IP</code> thay vì secret.',
+ '<b>Bước 2 – Autoload và Application:</b> nạp <code>vendor/autoload.php</code>: Composer đăng ký autoloader qua <code>spl_autoload_register</code>, từ đây class được nạp lười khi luồng code dùng tới (xem thẻ Autoload ở nhóm PHP & OOP). Sau đó <code>bootstrap/app.php</code> tạo <code>Illuminate\\Foundation\\Application</code>, chính là Service Container. File này <code>return</code> object đó, nên <code>$app = require_once ...</code> nhận được Application (xem thẻ require / require_once ở nhóm PHP &amp; OOP). Ở đây bind các Kernel (HTTP, Console) và Exception Handler. Laravel ≤ 10 bind trong <code>bootstrap/app.php</code>; Laravel 11+ cấu hình qua <code>Application::configure()->withRouting()->withMiddleware()->withExceptions()</code>.',
+ '<b>Bước 3 – Kernel bootstrap:</b> <code>Request::capture()</code> gom dữ liệu PHP thành object Request (xem thẻ Request::capture() ở nhóm Laravel). Kernel đặt object này vào container rồi <code>$kernel->handle($request)</code> chạy lần lượt các bootstrapper: <code>LoadEnvironmentVariables</code> (.env) → <code>LoadConfiguration</code> (dùng <code>config:cache</code> nếu có) → <code>HandleExceptions</code> → <code>RegisterFacades</code> → <code>RegisterProviders</code> → <code>BootProviders</code>.',
+ '<b>Bước 4 – Service Provider:</b> <code>register()</code> của mọi provider chạy trước (chỉ bind vào container), sau đó mới tới <code>boot()</code> (lúc này dùng được service khác: đăng ký route, event, view composer). Deferred provider (<code>DeferrableProvider</code>) chỉ được nạp khi có ai cần đến service của nó.',
+ '<b>Bước 5 – Middleware toàn cục:</b> request đi qua pipeline: TrustProxies, xử lý CORS, kiểm tra bảo trì, kích thước POST, TrimStrings, ConvertEmptyStringsToNull. Laravel ≤ 10 khai báo trong <code>app/Http/Kernel.php</code>; Laravel 11+ trong <code>bootstrap/app.php</code>.',
+ '<b>Bước 6 – Routing:</b> Router tìm route khớp, rồi chạy middleware của nhóm (<code>web</code>: session, cookie, CSRF; <code>api</code>: throttle) và của route (auth, can…). Route model binding (<code>SubstituteBindings</code>) cũng chạy ở bước này.',
+ '<b>Bước 7 – Controller:</b> container resolve controller và tự inject dependency. FormRequest được validate và authorize <b>trước</b> khi vào method; nếu sai thì trả 422/403 ngay.',
+ '<b>Bước 8 – Response:</b> giá trị trả về (view, mảng, model, Resource) được đổi thành <code>Response</code>. Response đi ngược lại qua các middleware (after middleware: thêm header, ghi cookie), rồi <code>$response->send()</code>.',
+ '<b>Bước 9 – Terminate:</b> <code>$kernel->terminate()</code> gọi <code>terminate()</code> của terminable middleware và callback <code>app()->terminating()</code>. Với PHP-FPM, việc này chạy sau khi response đã gửi cho client (<code>fastcgi_finish_request</code>), nên dùng được cho ghi log, thống kê.',
+ '<b>Octane (Swoole/RoadRunner/FrankenPHP):</b> bước 2–4 chỉ chạy một lần khi worker khởi động, mỗi request chỉ đi từ bước 5. Nhanh hơn nhiều, nhưng phải cẩn thận singleton và biến static giữ state của request trước.',
+ '<b>Gợi ý cách nói:</b> "Request vào <code>public/index.php</code>. Từ Laravel 8, việc đầu tiên là kiểm tra <code>maintenance.php</code> để trả 503 mà không cần boot framework; bản 7 trở về trước thì phải boot xong mới kiểm tra bằng middleware. Sau đó autoload, tạo Application. Kernel chạy các bootstrapper: env, config, exception, facade, rồi register và boot provider. Request đi qua global middleware, router, middleware của route, rồi vào controller. Response đi ngược lại qua middleware, gửi về client, cuối cùng terminate. Em từng dùng terminable middleware để ghi log sau khi đã trả response."'],
+`// public/index.php — Laravel 11+
+define('LARAVEL_START', microtime(true));
+
+if (file_exists($maintenance = __DIR__.'/../storage/framework/maintenance.php')) {
+    require $maintenance;            // bảo trì: trả 503 trước khi nạp framework
+}
+
+require __DIR__.'/../vendor/autoload.php';
+
+(require_once __DIR__.'/../bootstrap/app.php')
+    ->handleRequest(Request::capture());
+
+// Laravel 8–10: thay dòng cuối bằng
+// $app = require_once __DIR__.'/../bootstrap/app.php';
+// $kernel = $app->make(Kernel::class);
+// $response = $kernel->handle($request = Request::capture())->send();
+// $kernel->terminate($request, $response);
+
+// Laravel ≤ 7: KHÔNG có khối maintenance.php ở trên.
+// "php artisan down" chỉ tạo file storage/framework/down (JSON),
+// và middleware CheckForMaintenanceMode kiểm tra sau khi app đã boot.`],
+['fw',2,'Service Container và Service Provider: register() khác boot() thế nào?',[
+ 'Container quản lý binding: <code>bind</code>, <code>singleton</code>, <code>scoped</code>, contextual binding.',
+ '<code>register()</code> chỉ để bind vào container, chưa được dùng service khác.',
+ '<code>boot()</code> chạy sau khi mọi provider đã register: đăng ký event, route, view composer, macro.']],
+['fw',2,'Facade trong Laravel hoạt động như thế nào?',[
+ 'Facade là class tĩnh, <code>__callStatic</code> chuyển lời gọi tới đối tượng thật lấy từ container qua <code>getFacadeAccessor()</code>.',
+ 'Ưu: ngắn gọn, vẫn test được (<code>Cache::shouldReceive</code>, <code>Mail::fake</code>).',
+ 'Nhược: ẩn phụ thuộc; trong domain service nên inject interface.']],
+['fw',1,'Middleware là gì? Cho ví dụ bạn từng viết.',[
+ 'Lớp lọc request/response theo mô hình pipeline.',
+ 'Ví dụ: kiểm tra quyền admin, set locale theo header, ghi log request, giới hạn tần suất, kiểm tra chữ ký webhook.',
+ 'Phân biệt global, group (web/api) và route middleware; before vs after middleware.']],
+['fw',2,'N+1 query là gì và xử lý ra sao trong Eloquent?',[
+ 'Lặp danh sách N bản ghi rồi truy cập quan hệ → 1 + N truy vấn.',
+ 'Eager load: <code>with()</code>, <code>load()</code>, <code>withCount()</code>, chỉ chọn cột cần.',
+ 'Phát hiện: Debugbar/Telescope, <code>Model::preventLazyLoading()</code> ở môi trường dev.'],
+`$orders = Order::with(['items.product:id,name', 'customer:id,name'])
+  ->withCount('items')->latest()->paginate(20);`],
+['fw',2,'Queue và Job: bạn cấu hình và xử lý lỗi thế nào?',[
+ 'Driver: Redis/database/SQS; chạy <code>queue:work</code> dưới Supervisor, theo dõi bằng Horizon.',
+ 'Thiết lập <code>$tries</code>, <code>$backoff</code>, <code>$timeout</code>, bảng <code>failed_jobs</code>, <code>retry</code>.',
+ 'Job phải idempotent (chạy lại không gây sai, ví dụ không gửi mail hai lần).',
+ 'Dùng <code>afterCommit</code> để job không chạy trước khi transaction commit.']],
+['fw',1,'Event/Listener và Model Observer dùng khi nào?',[
+ 'Event/Listener tách tác vụ phụ khỏi luồng chính: <code>OrderPlaced</code> → gửi mail, trừ kho, ghi điểm.',
+ 'Listener có thể <code>ShouldQueue</code> để chạy nền.',
+ 'Observer gắn với vòng đời model (creating, updated, deleted); cẩn thận vì ẩn logic và không chạy với query builder update hàng loạt.']],
+['fw',2,'Bạn quản lý migration ở production như thế nào?',[
+ 'Migration phải tương thích ngược để deploy không downtime: thêm cột nullable trước, backfill, rồi mới ràng buộc.',
+ 'Không sửa migration đã chạy; tạo migration mới.',
+ 'Bảng lớn: thêm index có thể khoá bảng → dùng online DDL (<code>ALGORITHM=INPLACE, LOCK=NONE</code>) hoặc gh-ost/pt-online-schema-change.',
+ 'Luôn backup và có kế hoạch rollback.']],
+['fw',1,'Validation trong Laravel: bạn tổ chức thế nào?',[
+ 'Dùng FormRequest: <code>rules()</code>, <code>authorize()</code>, <code>messages()</code>, <code>prepareForValidation()</code>.',
+ 'Custom Rule class cho logic tái sử dụng; validate điều kiện với <code>Rule::requiredIf</code>, <code>sometimes</code>.',
+ 'Chỉ dùng <code>$request->validated()</code> khi lưu để tránh mass assignment.']],
+['fw',2,'Xác thực và phân quyền: Sanctum, Passport, Gate, Policy?',[
+ 'Sanctum: token cho SPA/mobile và cookie session cho SPA cùng domain, đơn giản.',
+ 'Passport: OAuth2 server đầy đủ khi cần cấp quyền cho bên thứ ba.',
+ 'Gate cho quyền đơn lẻ, Policy gom quyền theo model (<code>update(User $u, Order $o)</code>); gọi qua <code>authorize()</code>/<code>can</code>.']],
+['fw',2,'Bạn dùng cache trong Laravel ra sao? Làm sao invalidate đúng?',[
+ '<code>Cache::remember(key, ttl, fn)</code>; driver Redis.',
+ 'Invalidate khi dữ liệu đổi (event/observer xoá key) hoặc versioned key; cache tags (Redis) để xoá theo nhóm.',
+ 'Tránh cache stampede: <code>Cache::lock</code>, <code>flexible()</code> (stale-while-revalidate, Laravel 11).',
+ 'Ngoài ra: <code>config:cache</code>, <code>route:cache</code>, <code>view:cache</code> khi deploy.']],
+['fw',2,'Bạn viết test cho ứng dụng Laravel như thế nào?',[
+ 'Unit test cho service thuần; Feature test gọi HTTP endpoint, kiểm tra DB (<code>assertDatabaseHas</code>).',
+ '<code>RefreshDatabase</code>, factory, fake: <code>Mail::fake</code>, <code>Queue::fake</code>, <code>Http::fake</code> cho API ngoài (Stripe).',
+ 'PHPUnit hoặc Pest; chạy trong CI ở mỗi pull request.']],
+['fw',3,'So sánh Laravel với Symfony hoặc CakePHP.',[
+ 'Laravel: Eloquent (Active Record), nhiều tiện ích sẵn, phát triển nhanh.',
+ 'Symfony: component tách rời, Doctrine (Data Mapper + Unit of Work), cấu hình chặt, hợp hệ thống lớn lâu dài; Laravel cũng dùng nhiều component của Symfony.',
+ 'CakePHP: convention over configuration mạnh, ORM riêng; còn gặp nhiều ở dự án Nhật cũ.',
+ 'Trả lời kèm framework bạn đã dùng và lý do chọn.']],
+['fw',2,'Xử lý hàng trăm nghìn bản ghi: chunk, chunkById, cursor, lazy khác nhau thế nào?',[
+ '<code>chunk</code> dùng OFFSET; nếu vừa duyệt vừa cập nhật cột lọc sẽ bỏ sót bản ghi → dùng <code>chunkById</code>.',
+ '<code>cursor()</code> một truy vấn, trả từng model qua generator, tiết kiệm bộ nhớ nhưng không eager load được.',
+ '<code>lazy()/lazyById()</code> kết hợp chunk + generator.',
+ 'Cập nhật hàng loạt nên dùng query builder <code>update()</code> hoặc đẩy vào queue theo lô.']],
+['fw',2,'Request::capture() trong public/index.php làm gì? Object Request được dùng thế nào trong vòng đời?',[
+ '<b>Tóm tắt:</b> <code>Request::capture()</code> biến các dữ liệu rời rạc của PHP (<code>$_GET</code>, <code>$_POST</code>, <code>$_COOKIE</code>, <code>$_FILES</code>, <code>$_SERVER</code>) thành <b>một object <code>Illuminate\\Http\\Request</code></b> có tổ chức, kèm sẵn các method tiện lợi. Object này đi xuyên suốt vòng đời để Laravel và lập trình viên cùng dùng.',
+ '<b>Cách tạo:</b> <code>capture()</code> gọi <code>SymfonyRequest::createFromGlobals()</code> rồi <code>createFromBase()</code> để chuyển thành Request của Laravel. Nó cũng bật <code>enableHttpMethodParameterOverride()</code>, để form HTML gửi kèm <code>_method=PUT/DELETE</code> được hiểu đúng method.',
+ '<b>Không chỉ chứa dữ liệu, mà còn có method xử lý:</b> <code>isMethod(\'post\')</code>, <code>expectsJson()</code>, <code>has(\'email\')</code>, <code>only([...])</code>, <code>is(\'admin/*\')</code>, <code>ip()</code>, <code>bearerToken()</code>, <code>file()</code>, <code>integer()</code>, <code>boolean()</code>…',
+ '<b>Là "ảnh chụp" lúc request đến:</b> object được tạo một lần ở đầu vòng đời, từ dữ liệu có ở thời điểm đó. <code>$_GET</code>, <code>$_POST</code> vẫn còn, nhưng Laravel và code của bạn không đụng tới chúng nữa. Sửa object Request (<code>merge()</code>, <code>replace()</code>) <b>không</b> làm thay đổi <code>$_POST</code>.',
+ '<b>Dùng chung một object:</b> Kernel lưu nó vào container bằng <code>$app->instance(\'request\', $request)</code>. Middleware, controller (type hint <code>Request $request</code>), helper <code>request()</code>, Facade <code>Request</code> đều nhận <b>cùng object đó</b>. Middleware gọi <code>$request->merge([...])</code> thì controller phía sau thấy được dữ liệu mới.',
+ '<b>Ngoại lệ — FormRequest là object khác:</b> khi resolve, Laravel tạo object mới bằng <code>FormRequest::createFrom($app[\'request\'], ...)</code>, sao chép dữ liệu từ Request gốc. Dữ liệu middleware đã <code>merge()</code> trước đó vẫn có, nhưng sửa trên FormRequest (ví dụ trong <code>prepareForValidation()</code>) không làm đổi Request gốc.',
+ '<b>Đọc body thô:</b> nội dung <code>php://input</code> được đọc qua <code>getContent()</code>. Với body XML hoặc dữ liệu thô khác, việc đọc chỉ xảy ra khi có code gọi tới (lazy). Riêng <b>request JSON</b> (<code>Content-Type: application/json</code>) thì <code>createFromBase()</code> đọc và <code>json_decode</code> <b>ngay lúc capture</b>, để <code>$request->input()</code> dùng được như form thường.',
+ '<b>Octane:</b> mỗi request có một object Request mới, nhưng service singleton đã giữ tham chiếu tới Request cũ sẽ đọc nhầm dữ liệu. Vì vậy không inject <code>Request</code> vào constructor của singleton; hãy truyền Request vào method, hoặc gọi <code>request()</code> đúng lúc cần.',
+ '<b>Gợi ý cách nói:</b> "<code>Request::capture()</code> gom <code>$_GET</code>, <code>$_POST</code>, cookie, file, server thành một object Request. Kernel đặt nó vào container, nên middleware, controller, helper <code>request()</code> đều dùng chung object này. Riêng FormRequest là bản sao được tạo từ Request gốc. Body JSON được decode ngay lúc capture, còn body thô khác chỉ được đọc khi cần."'],
+`// public/index.php
+$app->handleRequest(Request::capture());
+
+// vendor/laravel/framework/src/Illuminate/Http/Request.php (Laravel 13)
+public static function capture()
+{
+    static::enableHttpMethodParameterOverride();          // hiểu _method=PUT/DELETE
+    return static::createFromBase(SymfonyRequest::createFromGlobals());
+}
+
+public static function createFromBase(SymfonyRequest $request)
+{
+    $newRequest = new static($request->query->all(), $request->request->all(), /* ... */);
+    // ...
+    if ($newRequest->isJson()) {                             // JSON: decode NGAY tại đây
+        $newRequest->request->replace($newRequest->json()->all());
+    }
+    return $newRequest;
+}
+
+// Dùng chung một object:
+// Kernel:      $this->app->instance('request', $request);
+// Middleware:  $request->merge(['locale' => 'vi']);
+// Controller:  $request->input('locale');   // 'vi' — cùng object
+// FormRequest: FormRequest::createFrom($app['request'], ...)  // object MỚI, sao chép dữ liệu
+
+// Các method hay dùng:
+$request->isMethod('post');      // có phải POST không?
+$request->expectsJson();         // client có muốn nhận JSON không?
+$request->has('email');          // có gửi trường email không?
+$request->only(['name', 'email']);
+$request->is('admin/*');         // URL có khớp mẫu không?`],
+
+['db',2,'Index B-Tree hoạt động thế nào? Quy tắc leftmost prefix của composite index?',[
+ 'InnoDB dùng B+Tree; clustered index là khoá chính, secondary index lưu giá trị cột + PK.',
+ 'Composite <code>(a, b, c)</code> dùng được cho điều kiện a; a,b; a,b,c — không dùng cho b hoặc c đứng một mình.',
+ 'Thứ tự: cột lọc bằng (=) trước, cột range/sort sau; cân nhắc độ chọn lọc (selectivity).',
+ 'Index tăng tốc đọc nhưng làm chậm ghi và tốn dung lượng.']],
+['db',2,'Đọc kết quả EXPLAIN như thế nào?',[
+ '<code>type</code>: tốt → kém: const, eq_ref, ref, range, index, ALL (quét toàn bảng).',
+ '<code>key</code> index được chọn, <code>rows</code> ước lượng số dòng quét, <code>filtered</code>.',
+ '<code>Extra</code>: Using index (covering, tốt), Using where, Using filesort / Using temporary (cần xem lại).',
+ 'MySQL 8: <code>EXPLAIN ANALYZE</code> cho thời gian thực tế.']],
+['db',2,'Covering index là gì?',[
+ 'Index chứa đủ mọi cột truy vấn cần → không phải quay lại bảng chính (EXPLAIN hiện "Using index").',
+ 'Ví dụ index <code>(status, created_at, id, total)</code> cho báo cáo đơn hàng theo trạng thái.',
+ 'Đánh đổi: index to hơn, ghi chậm hơn.']],
+['db',3,'Các mức isolation trong MySQL? InnoDB mặc định mức nào?',[
+ 'READ UNCOMMITTED (dirty read), READ COMMITTED, REPEATABLE READ (mặc định InnoDB), SERIALIZABLE.',
+ 'REPEATABLE READ dùng MVCC cho đọc nhất quán; đọc có khoá dùng next-key/gap lock để chặn phantom.',
+ 'Ứng dụng nhiều ghi đồng thời đôi khi chọn READ COMMITTED để giảm gap lock và deadlock.']],
+['db',3,'Deadlock xảy ra khi nào và bạn xử lý ra sao?',[
+ 'Hai transaction giữ khoá mà bên kia cần; InnoDB phát hiện và rollback một bên (lỗi 1213).',
+ 'Xem <code>SHOW ENGINE INNODB STATUS</code> (LATEST DETECTED DEADLOCK).',
+ 'Phòng: truy cập bản ghi theo cùng thứ tự, transaction ngắn, index đúng để khoá ít dòng.',
+ 'Ứng dụng retry transaction (Laravel <code>DB::transaction($fn, 3)</code>).']],
+['db',3,'Optimistic và pessimistic locking khác nhau thế nào? Áp dụng trừ tồn kho?',[
+ 'Pessimistic: <code>SELECT … FOR UPDATE</code> khoá dòng trong transaction (<code>lockForUpdate()</code>).',
+ 'Optimistic: cột <code>version</code>, cập nhật kèm điều kiện version cũ; 0 dòng bị ảnh hưởng thì thử lại.',
+ 'Cách gọn nhất cho tồn kho: cập nhật nguyên tử có điều kiện.'],
+`UPDATE products SET stock = stock - :qty
+WHERE id = :id AND stock >= :qty;  -- affected rows = 0 → hết hàng`],
+['db',2,'Quy trình bạn tối ưu một truy vấn chậm?',[
+ 'Bật slow query log (<code>long_query_time</code>), dùng pt-query-digest hoặc APM để tìm truy vấn tốn nhất.',
+ 'EXPLAIN, kiểm tra index, giảm cột SELECT *, tránh hàm trên cột lọc.',
+ 'Viết lại: JOIN thay subquery tương quan, tách truy vấn, phân trang keyset, bảng tổng hợp.',
+ 'Đo lại trước/sau bằng số liệu; ví dụ "từ 3,2s xuống 80ms".']],
+['db',2,'Vì sao OFFSET lớn chậm? Phân trang keyset là gì?',[
+ '<code>LIMIT 20 OFFSET 100000</code> vẫn phải đọc và bỏ qua 100.000 dòng.',
+ 'Keyset (seek): nhớ khoá cuối trang trước, <code>WHERE id &lt; :lastId ORDER BY id DESC LIMIT 20</code>.',
+ 'Laravel: <code>cursorPaginate()</code>. Đánh đổi: không nhảy thẳng tới trang N.']],
+['db',1,'InnoDB khác MyISAM thế nào?',[
+ 'InnoDB: transaction, khoá mức dòng, khoá ngoại, crash recovery — mặc định và nên dùng.',
+ 'MyISAM: khoá mức bảng, không transaction; hầu như không dùng cho hệ thống mới.']],
+['db',2,'Khi nào chuẩn hoá, khi nào phi chuẩn hoá?',[
+ 'Chuẩn hoá (1NF–3NF) giảm trùng lặp, bảo toàn tính nhất quán khi ghi.',
+ 'Phi chuẩn hoá để đọc nhanh: lưu sẵn <code>order_items.product_name</code>, <code>price</code> (snapshot), cột đếm <code>reviews_count</code>.',
+ 'Phải có cơ chế giữ đồng bộ (event, job, trigger) và chấp nhận đánh đổi.']],
+['db',2,'Những trường hợp index không được sử dụng?',[
+ 'Hàm/biểu thức trên cột: <code>WHERE DATE(created_at) = …</code> → dùng range.',
+ '<code>LIKE \'%abc\'</code> (wildcard đầu); ép kiểu ngầm (cột varchar so với số).',
+ 'OR giữa cột có và không có index; không theo leftmost prefix.',
+ 'Optimizer ước lượng quét toàn bảng rẻ hơn (độ chọn lọc thấp).']],
+['db',3,'Mở rộng MySQL khi tải tăng: replication, read/write split, partition, sharding?',[
+ 'Replication primary–replica; đọc từ replica, ghi vào primary (Laravel <code>read/write</code> + <code>sticky</code>).',
+ 'Lưu ý replication lag: đọc ngay sau ghi nên đọc từ primary.',
+ 'Partition theo thời gian cho bảng log/đơn hàng cũ; sharding khi một máy không đủ, phức tạp hơn nhiều.',
+ 'Trước đó: tối ưu truy vấn, cache, nâng cấu hình (<code>innodb_buffer_pool_size</code>).']],
+['db',1,'Kiểu dữ liệu: lưu tiền, chuỗi tiếng Việt/Nhật, thời gian thế nào?',[
+ 'Tiền: <code>DECIMAL(12,2)</code> hoặc số nguyên đơn vị nhỏ nhất; không dùng FLOAT.',
+ 'Charset <code>utf8mb4</code> (emoji, ký tự CJK đầy đủ), collation phù hợp.',
+ 'Thời gian: lưu UTC, hiển thị theo timezone người dùng; DATETIME vs TIMESTAMP (giới hạn 2038).']],
+['db',2,'Viết SQL: top 5 sản phẩm bán chạy nhất trong 30 ngày qua theo doanh thu.',[
+ 'JOIN orders với order_items, lọc đơn đã thanh toán và theo thời gian, GROUP BY sản phẩm.',
+ 'Index gợi ý: <code>orders(status, created_at)</code>, <code>order_items(order_id, product_id)</code>.'],
+`SELECT oi.product_id, SUM(oi.qty * oi.price) AS revenue
+FROM orders o JOIN order_items oi ON oi.order_id = o.id
+WHERE o.status = 'paid' AND o.created_at >= NOW() - INTERVAL 30 DAY
+GROUP BY oi.product_id
+ORDER BY revenue DESC LIMIT 5;`],
+
+['perf',2,'Một trang đột nhiên chậm. Bạn điều tra thế nào?',[
+ 'Đo trước: APM (New Relic, Datadog), Telescope/Debugbar, log thời gian; xác định chậm ở DB, PHP, API ngoài hay frontend.',
+ 'Profiler (Xdebug, Blackfire) tìm hàm tốn thời gian; đếm số query, tìm N+1.',
+ 'Kiểm tra hạ tầng: CPU, RAM, số worker PHP-FPM, kết nối DB, slow log.',
+ 'Sửa điểm nghẽn lớn nhất, đo lại, đặt cảnh báo để không tái diễn.']],
+['perf',2,'Các tầng cache trong một ứng dụng web PHP?',[
+ 'OPcache (bytecode) → cache ứng dụng (Redis: kết quả truy vấn, fragment) → HTTP cache (ETag, Cache-Control) → CDN cho tài nguyên tĩnh.',
+ 'Query cache của MySQL đã bị bỏ ở 8.0.',
+ 'Luôn có chiến lược invalidate và TTL; dữ liệu giá/tồn kho cần cẩn thận.']],
+['perf',1,'Redis khác Memcached? Bạn dùng Redis vào việc gì?',[
+ 'Redis có nhiều kiểu dữ liệu (list, set, sorted set, hash, stream), persistence, pub/sub, Lua, lock.',
+ 'Memcached: key-value đơn giản, đa luồng.',
+ 'Dùng Redis: cache, session, queue, rate limit, khoá phân tán, bảng xếp hạng.']],
+['perf',3,'Thiết kế để ứng dụng scale ngang (nhiều server)?',[
+ 'Ứng dụng stateless: session, cache, queue dùng Redis/DB chung; file upload lên S3.',
+ 'Load balancer, health check; cron chỉ chạy trên một node (<code>onOneServer()</code>).',
+ 'Tách tác vụ nặng sang queue worker; DB read replica.']],
+['perf',2,'Giới hạn tần suất (rate limiting) API bạn làm thế nào?',[
+ 'Laravel <code>RateLimiter::for</code> + middleware <code>throttle</code>, lưu đếm trong Redis.',
+ 'Giới hạn theo user/IP/API key; trả 429 kèm <code>Retry-After</code>.',
+ 'Thuật toán: fixed window, sliding window, token bucket.']],
+
+['ec',2,'Thiết kế bảng cho đơn hàng trong hệ thống thương mại điện tử?',[
+ '<code>orders</code> (mã, khách, trạng thái, tổng, phí ship, giảm giá, địa chỉ snapshot), <code>order_items</code> (sản phẩm, SKU, tên, đơn giá, số lượng tại thời điểm mua).',
+ 'Lưu snapshot giá/tên: sản phẩm đổi giá sau này không làm sai đơn cũ.',
+ '<code>payments</code>, <code>shipments</code>, <code>order_status_histories</code> để truy vết.',
+ 'Biến thể sản phẩm: <code>products</code> – <code>product_variants</code> (SKU, giá, tồn kho).']],
+['ec',3,'Flash sale 1.000 sản phẩm, 50.000 người cùng mua. Làm sao không bán vượt tồn kho?',[
+ 'Trừ kho nguyên tử bằng <code>UPDATE … WHERE stock >= qty</code> hoặc <code>DECR</code> trong Redis (Lua script), không đọc-rồi-ghi.',
+ 'Giữ chỗ (reservation) có thời hạn khi checkout, trả lại nếu không thanh toán.',
+ 'Hàng đợi để làm mượt tải, rate limit, chặn bot; idempotency cho nút đặt hàng.',
+ 'Đối soát định kỳ giữa Redis và DB.']],
+['ec',2,'Luồng thanh toán với Stripe (PaymentIntent) bạn triển khai thế nào?',[
+ 'Server tạo PaymentIntent (amount, currency, metadata order_id) → trả <code>client_secret</code>.',
+ 'Client xác nhận bằng Stripe.js/Payment Element, xử lý 3D Secure (SCA) nếu cần.',
+ 'Không tin kết quả ở client: cập nhật đơn hàng dựa trên webhook <code>payment_intent.succeeded</code>.',
+ 'Dùng <code>Idempotency-Key</code> khi tạo PaymentIntent để retry không tạo thanh toán trùng.'],
+`$intent = $stripe->paymentIntents->create([
+  'amount' => 125000, 'currency' => 'jpy',
+  'metadata' => ['order_id' => $order->id],
+], ['idempotency_key' => 'order-'.$order->id]);`],
+['ec',3,'Xử lý webhook Stripe an toàn và đáng tin cậy?',[
+ 'Xác minh chữ ký header <code>Stripe-Signature</code> bằng <code>\\Stripe\\Webhook::constructEvent</code> với endpoint secret.',
+ 'Webhook có thể đến trùng hoặc sai thứ tự: lưu <code>event.id</code> đã xử lý (idempotent), kiểm tra trạng thái hiện tại trước khi đổi.',
+ 'Trả 2xx nhanh, đẩy xử lý nặng vào queue; Stripe tự retry nếu lỗi.',
+ 'Không cho route webhook qua CSRF middleware.']],
+['ec',3,'Thanh toán định kỳ (subscription) với Stripe cần lưu ý gì?',[
+ 'Product/Price, Customer, Subscription; Laravel Cashier giúp nhiều.',
+ 'Theo dõi webhook <code>invoice.paid</code>, <code>invoice.payment_failed</code>, <code>customer.subscription.updated/deleted</code>.',
+ 'Proration khi đổi gói, trial, grace period, dunning (thử thu lại).',
+ 'Hoàn tiền (refund) và tranh chấp (dispute) phải cập nhật trạng thái hệ thống.']],
+['ec',2,'Tính toán tiền tệ trong code tránh sai số thế nào?',[
+ 'Không dùng float: dùng số nguyên đơn vị nhỏ nhất (Stripe dùng đơn vị nhỏ nhất, riêng JPY không có số lẻ) hoặc thư viện <code>brick/money</code>, <code>bcmath</code>.',
+ 'Thống nhất quy tắc làm tròn (thuế tiêu dùng Nhật thường làm tròn xuống).',
+ 'Lưu currency cùng amount; tỷ giá tại thời điểm giao dịch.']],
+['ec',2,'Quản lý trạng thái đơn hàng ra sao?',[
+ 'Mô hình state machine: pending → paid → processing → shipped → delivered; nhánh cancelled/refunded.',
+ 'Chỉ cho phép chuyển trạng thái hợp lệ; dùng enum PHP 8.1 kèm method <code>canTransitionTo()</code>.',
+ 'Lưu lịch sử chuyển trạng thái, ai đổi, lúc nào; phát event để gửi mail/đồng bộ kho.']],
+['ec',1,'Giỏ hàng cho khách chưa đăng nhập và gộp giỏ khi đăng nhập?',[
+ 'Khách: lưu theo session/cookie id (DB hoặc Redis); đã đăng nhập: gắn user_id.',
+ 'Khi login: gộp, cộng dồn số lượng, kiểm tra lại tồn kho và giá hiện tại.',
+ 'Giá trong giỏ chỉ để hiển thị; tính lại toàn bộ ở server khi checkout.']],
+
+['sec',1,'Chống SQL injection như thế nào?',[
+ 'Luôn dùng prepared statement/binding (PDO, Eloquent, query builder).',
+ 'Cẩn thận với <code>DB::raw</code>, <code>whereRaw</code>, <code>orderBy</code> theo input người dùng → whitelist tên cột.',
+ 'Tài khoản DB quyền tối thiểu.']],
+['sec',1,'XSS là gì và phòng chống ra sao?',[
+ 'Chèn script độc qua dữ liệu người dùng hiển thị ra trang.',
+ 'Escape khi xuất: Blade <code>{{ }}</code> tự escape, <code>{!! !!}</code> thì không → chỉ dùng với HTML đã làm sạch (HTMLPurifier).',
+ 'Content-Security-Policy, cookie HttpOnly để giảm thiệt hại.']],
+['sec',1,'CSRF là gì? Laravel bảo vệ thế nào?',[
+ 'Kẻ tấn công lừa trình duyệt đã đăng nhập gửi request thay đổi dữ liệu.',
+ 'Laravel: token <code>@csrf</code> trong form, middleware VerifyCsrfToken; cookie SameSite=Lax.',
+ 'API token (không dùng cookie) không bị CSRF theo cách này; webhook được loại trừ nhưng phải xác minh chữ ký.']],
+['sec',1,'Lưu mật khẩu người dùng đúng cách?',[
+ '<code>password_hash()</code> (bcrypt/argon2id), kiểm tra bằng <code>password_verify()</code>; Laravel <code>Hash::make</code>.',
+ 'Không MD5/SHA1, không tự mã hoá hai chiều.',
+ '<code>password_needs_rehash()</code> để nâng cấp thuật toán; giới hạn số lần đăng nhập sai.']],
+['sec',2,'Mass assignment là gì?',[
+ 'Gán hàng loạt dữ liệu request vào model, kẻ tấn công thêm trường như <code>is_admin=1</code>.',
+ 'Khai báo <code>$fillable</code> (whitelist) thay vì <code>$guarded = []</code>; dùng <code>$request->validated()</code>.']],
+['sec',2,'Xử lý upload file an toàn?',[
+ 'Validate MIME thật và đuôi file, giới hạn kích thước; đổi tên file ngẫu nhiên.',
+ 'Lưu ngoài webroot hoặc S3, không cho thực thi PHP trong thư mục upload.',
+ 'Ảnh: xử lý lại (re-encode) để loại payload; quét virus nếu cần.']],
+['sec',2,'Kể vài mục OWASP Top 10 và ví dụ thực tế.',[
+ 'Broken Access Control (IDOR: đổi <code>/orders/123</code> thành 124 xem đơn người khác) → kiểm tra quyền sở hữu bằng Policy.',
+ 'Injection, Cryptographic Failures, Security Misconfiguration (<code>APP_DEBUG=true</code> ở production).',
+ 'Vulnerable Components → <code>composer audit</code>; SSRF khi server tải URL người dùng nhập.']],
+['sec',2,'Bảo mật session và cookie?',[
+ 'Cờ <code>Secure</code>, <code>HttpOnly</code>, <code>SameSite</code>; chỉ dùng HTTPS (HSTS).',
+ 'Regenerate session id sau khi đăng nhập (chống session fixation).',
+ 'Thời hạn hợp lý, đăng xuất phải huỷ session phía server.']],
+
+['ops',1,'Bạn làm việc với Git theo quy trình nào? Merge khác rebase?',[
+ 'Git Flow (develop, feature, release, hotfix) hoặc trunk-based với feature branch ngắn + pull request.',
+ 'Merge giữ nguyên lịch sử, tạo merge commit; rebase viết lại lịch sử cho thẳng.',
+ 'Không rebase nhánh đã chia sẻ với người khác.']],
+['ops',2,'revert, reset, cherry-pick dùng khi nào?',[
+ '<code>git revert</code>: tạo commit đảo ngược, an toàn trên nhánh chung.',
+ '<code>git reset</code>: di chuyển HEAD (soft/mixed/hard), chỉ dùng trên nhánh cá nhân.',
+ '<code>git cherry-pick</code>: mang commit cụ thể sang nhánh khác (hotfix).',
+ 'Lỡ tay: <code>git reflog</code> để tìm lại.']],
+['ops',2,'Mô tả pipeline CI/CD cho dự án Laravel.',[
+ 'CI (GitHub Actions/GitLab CI): cài composer, lint (Pint/PHP-CS-Fixer), phân tích tĩnh (PHPStan/Larastan), test, build asset.',
+ 'CD: deploy zero-downtime (Deployer/Envoyer): release mới vào thư mục riêng, chạy migrate, cache config, đổi symlink, reload PHP-FPM, restart queue.',
+ 'Có bước rollback, biến môi trường quản lý an toàn (secrets).']],
+['ops',1,'Bạn dùng Docker trong phát triển thế nào?',[
+ 'docker-compose: php-fpm, nginx, mysql, redis, mailpit; hoặc Laravel Sail.',
+ 'Môi trường giống nhau giữa các thành viên, giống production.',
+ 'Image production nhỏ gọn, multi-stage build, không chứa dev dependency.']],
+['ops',2,'Khi review code bạn chú ý những gì?',[
+ 'Đúng yêu cầu/spec, xử lý lỗi và trường hợp biên.',
+ 'Bảo mật (quyền, validate), hiệu năng (N+1, index), transaction.',
+ 'Dễ đọc, đặt tên, test đi kèm; góp ý mang tính xây dựng, cụ thể.']],
+
+['doc',2,'Basic Design (基本設計) và Detail Design (詳細設計) khác nhau thế nào?',[
+ 'BD (external design): mô tả hệ thống nhìn từ bên ngoài — người dùng/khách hàng đọc được.',
+ 'DD (internal design): mô tả cách cài đặt bên trong — cho lập trình viên.',
+ 'BD trả lời "làm gì", DD trả lời "làm thế nào"; DD là đầu vào cho coding và unit test.']],
+['doc',2,'Một tài liệu Basic Design thường gồm những gì?',[
+ 'Danh sách & sơ đồ chuyển màn hình (画面遷移図), layout màn hình, mô tả item (項目定義).',
+ 'Thiết kế DB mức logic (ERD, định nghĩa bảng), danh sách API/interface với hệ thống ngoài.',
+ 'Batch, báo cáo/CSV, thông báo lỗi, yêu cầu phi chức năng (hiệu năng, bảo mật).']],
+['doc',2,'Một tài liệu Detail Design thường gồm những gì?',[
+ 'Cấu trúc module/class, sequence diagram, xử lý chi tiết từng màn hình/API (処理詳細).',
+ 'Validation từng trường, mã lỗi và message, câu SQL/điều kiện truy vấn.',
+ 'Định nghĩa bảng vật lý (kiểu, index), pseudo code cho logic phức tạp.',
+ 'Bạn nên kể tài liệu cụ thể bạn từng viết, dùng công cụ gì (Excel, draw.io, PlantUML).']],
+['doc',2,'Quy trình làm dự án với khách hàng Nhật có gì khác?',[
+ 'Thường theo waterfall/mô hình chữ V: yêu cầu → BD → DD → coding → UT → IT → ST → UAT.',
+ 'Chú trọng chất lượng, tài liệu, test case chi tiết và evidence (ảnh chụp kết quả test).',
+ 'Q&amp;A list (QA表) để hỏi spec, báo cáo tiến độ đều đặn, Hō-Ren-Sō (báo cáo – liên lạc – thảo luận).',
+ 'Đúng hạn và báo sớm rủi ro được đánh giá rất cao.']],
+['doc',1,'Spec không rõ ràng hoặc mâu thuẫn, bạn làm gì?',[
+ 'Không tự đoán rồi code; ghi lại điểm chưa rõ vào Q&amp;A list, đề xuất phương án kèm ảnh hưởng.',
+ 'Hỏi qua BrSE/leader theo đúng kênh; cập nhật tài liệu sau khi có câu trả lời.',
+ 'Trong lúc chờ: làm phần đã rõ, đánh dấu phần giả định.']],
+['doc',2,'Bạn viết tài liệu kỹ thuật/API cho dự án như thế nào?',[
+ 'API spec theo OpenAPI/Swagger (endpoint, request, response, mã lỗi, ví dụ).',
+ 'ERD, sequence diagram (PlantUML/Mermaid), README hướng dẫn cài đặt và deploy.',
+ 'Giữ tài liệu cạnh code, cập nhật trong cùng pull request.']],
+
+['beh',1,'Hãy giới thiệu về bản thân (khoảng 2 phút).',[
+ 'Hiện tại: vai trò, số năm kinh nghiệm PHP, thế mạnh chính (Laravel, MySQL, e-commerce).',
+ 'Quá khứ: 1–2 dự án tiêu biểu kèm kết quả có số liệu.',
+ 'Tương lai: vì sao vị trí này phù hợp — nối với JD (tối ưu DB, viết BD/DD, Stripe, thị trường Nhật).',
+ 'Tập nói thành tiếng, không đọc lại CV.']],
+['beh',2,'Kể về dự án thương mại điện tử bạn tâm đắc nhất.',[
+ 'Theo STAR: quy mô (người dùng, đơn/ngày), vai trò của bạn, công nghệ.',
+ 'Phần bạn trực tiếp làm: giỏ hàng, thanh toán, tồn kho, tối ưu truy vấn…',
+ 'Kết quả đo được và bài học rút ra.']],
+['beh',2,'Kể về một lỗi nghiêm trọng trên production bạn đã xử lý.',[
+ 'S/T: hiện tượng, ảnh hưởng (bao nhiêu người dùng, mất bao nhiêu tiền/thời gian).',
+ 'A: cách khoanh vùng (log, monitoring), xử lý tạm thời, sửa gốc.',
+ 'R: thời gian khắc phục; post-mortem, thêm test/alert để không lặp lại.']],
+['beh',1,'Khi bất đồng ý kiến kỹ thuật với leader hoặc đồng nghiệp, bạn làm gì?',[
+ 'Lắng nghe lý do, trình bày quan điểm bằng dữ liệu (benchmark, rủi ro, chi phí).',
+ 'Đề xuất thử nghiệm nhỏ; tôn trọng quyết định cuối cùng và cam kết thực hiện.',
+ 'Kể một ví dụ thật theo STAR.']],
+['beh',1,'Vì sao bạn muốn ứng tuyển vị trí này / rời công ty hiện tại?',[
+ 'Tích cực, hướng về phía trước: muốn làm dự án lớn hơn, khách hàng quốc tế/Nhật, lộ trình rõ ràng.',
+ 'Nối với điểm trong JD: dự án nhiều thị trường, chương trình NTQ Ranking, hỗ trợ học chứng chỉ.',
+ 'Không chê công ty cũ.']],
+['beh',1,'Điểm yếu của bạn là gì?',[
+ 'Chọn điểm yếu thật nhưng không phải kỹ năng cốt lõi của vị trí.',
+ 'Nêu hành động cụ thể bạn đang làm để cải thiện và tiến bộ đã thấy.',
+ 'Ví dụ: tiếng Nhật còn hạn chế → đang học N4/N3, đọc spec bằng công cụ dịch và kiểm tra lại với BrSE.']],
+['beh',1,'Mức lương mong muốn của bạn?',[
+ 'Tìm hiểu mặt bằng lương PHP 4+ năm tại Hà Nội trước khi đi phỏng vấn.',
+ 'Đưa ra một khoảng (gross hoặc net, nói rõ) dựa trên kinh nghiệm và phạm vi công việc.',
+ 'Thể hiện sự linh hoạt khi cân nhắc tổng phúc lợi (bảo hiểm sức khoẻ, đánh giá tăng lương).']],
+['beh',1,'Bạn cập nhật kiến thức công nghệ bằng cách nào?',[
+ 'Nguồn cụ thể: tài liệu chính thức, Laravel News, release note PHP, sách, khoá học.',
+ 'Ví dụ gần đây bạn đã áp dụng (nâng cấp PHP 8.x, dùng enum/readonly, Pest).',
+ 'Dự án cá nhân, chia sẻ lại trong team.']],
+['beh',2,'Deadline gấp nhưng task phát sinh thêm, bạn xử lý thế nào? Bạn ước lượng task ra sao?',[
+ 'Ước lượng: chia nhỏ task, dựa vào việc tương tự đã làm, cộng thời gian cho test/review/rủi ro.',
+ 'Khi có thay đổi: báo sớm cho leader, đưa lựa chọn (giảm phạm vi, dời hạn, thêm người) kèm ảnh hưởng.',
+ 'Không âm thầm làm thêm giờ rồi trễ mà không báo.']]
+];
+const Q = []; const cnt = {};
+for (const [t,l,q,a,c] of RAW){ cnt[t]=(cnt[t]||0)+1; Q.push({id:t+cnt[t],t,l,q,a,c}); }
+const byId = Object.fromEntries(Q.map(x=>[x.id,x]));
+
+const JD = [
+ ['Tối thiểu 4 năm PHP','Must have',['php']],
+ ['Framework Laravel / Symfony / CakePHP','Must have',['fw']],
+ ['MySQL & tối ưu cơ sở dữ liệu','Must have',['db']],
+ ['Tối ưu hiệu suất mã nguồn','Must have',['perf']],
+ ['Hệ thống thương mại điện tử','Must have',['ec']],
+ ['Viết tài liệu BD, Detail Design','Must have',['doc']],
+ ['CI/CD và Git','Nice to have',['ops']],
+ ['Bảo mật ứng dụng web','Nice to have',['sec']],
+ ['Dự án thị trường Nhật','Nice to have',['doc']],
+ ['Stripe PHP','Nice to have',['ec'],q=>/Stripe|webhook|subscription|tiền/i.test(q.q)],
+ ['Kỹ năng mềm & kinh nghiệm','Phỏng vấn',['beh']]
+];
+
+/* ---------- storage ---------- */
+const KEY='ntq-php-interview-v1';
+let S={cards:{},notes:{},hist:[]};
+try{const raw=localStorage.getItem(KEY);if(raw){const p=JSON.parse(raw);S={cards:p.cards||{},notes:p.notes||{},hist:p.hist||[]}}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>ds(new Date());
+const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return ds(d)};
+const INT={1:1,2:3,3:7,4:14,5:30};
+const box=id=>(S.cards[id]&&S.cards[id].box)||0;
+const status=id=>{const b=box(id);return b===0?0:b>=4?2:1};
+const isDue=id=>{const c=S.cards[id];return !c||!c.box||c.due<=today()};
+const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const answerHTML=x=>'<ul>'+x.a.map(b=>'<li>'+b+'</li>').join('')+'</ul>'+(x.c?'<pre><code>'+esc(x.c)+'</code></pre>':'');
+const meta=x=>'<span class="tag">'+T[x.t]+'</span><span class="lvl">'+LV[x.l]+'</span>';
+
+function rate(id,r){
+ const c=S.cards[id]||{box:0,due:today(),n:0,miss:0};
+ c.n++;
+ if(r===1){c.box=1;c.due=today();c.miss++}
+ else if(r===2){c.box=Math.max(1,c.box);c.due=addDays(1)}
+ else {c.box=Math.min(5,c.box+1);c.due=addDays(INT[c.box])}
+ S.cards[id]=c;save();
+}
+
+/* ---------- study ---------- */
+let sTopics=new Set(), queue=[], cur=null, shown=false, extra=false;
+const sTopEl=document.getElementById('s-topics');
+function renderChips(){
+ sTopEl.innerHTML='<button class="chip" data-t="" aria-pressed="'+(sTopics.size===0)+'">Tất cả</button>'+
+  Object.keys(T).map(k=>'<button class="chip" data-t="'+k+'" aria-pressed="'+sTopics.has(k)+'">'+T[k]+'</button>').join('');
+}
+function buildQueue(){
+ const pool=Q.filter(x=>sTopics.size===0||sTopics.has(x.t));
+ if(extra){queue=shuffle(pool.map(x=>x.id));return}
+ const due=shuffle(pool.filter(x=>box(x.id)>0&&isDue(x.id)).map(x=>x.id));
+ const fresh=pool.filter(x=>box(x.id)===0).map(x=>x.id).slice(0,15);
+ queue=due.concat(fresh);
+}
+function next(){cur=queue.shift()||null;shown=false;renderCard()}
+function renderCard(){
+ const el=document.getElementById('s-card');
+ document.getElementById('s-left').textContent=queue.length+(cur?1:0);
+ renderBoxes();
+ if(!cur){
+  el.innerHTML='<h2>Xong lượt ôn hôm nay</h2><p class="muted">Không còn thẻ đến hạn trong chủ đề đã chọn. Quay lại ngày mai, hoặc ôn thêm ngẫu nhiên để luyện tập.</p><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:auto"><button class="pri" id="s-more">Ôn thêm ngẫu nhiên</button><a href="#phong-van"><button tabindex="-1">Phỏng vấn thử</button></a></div>';
+  return;
+ }
+ const x=byId[cur];
+ el.innerHTML='<div>'+meta(x)+' <span class="lvl">· hộp '+box(x.id)+'</span></div><div class="q">'+esc(x.q)+'</div>'+
+  (shown?'<div class="ans">'+answerHTML(x)+noteHTML(x.id)+'</div>'+
+   '<div class="rate"><button class="r1" data-r="1">Chưa nhớ<small>ôn lại ngay · 1</small></button><button data-r="2">Mơ hồ<small>ngày mai · 2</small></button><button class="r3" data-r="3">Nhớ rõ<small>sau '+INT[Math.min(5,box(x.id)+1)]+' ngày · 3</small></button></div>'
+  :'<p class="muted">Trả lời thành tiếng trước, rồi mới xem gợi ý.</p><div class="rate" style="grid-template-columns:1fr"><button class="pri" id="s-show">Hiện đáp án (Space)</button></div>');
+}
+function noteHTML(id){
+ const v=S.notes[id]||'';
+ return '<details class="note"'+(v?' open':'')+'><summary>Câu trả lời của tôi (ví dụ từ dự án thật)</summary><textarea data-note="'+id+'" placeholder="Ví dụ: Ở dự án X, tôi đã…">'+esc(v)+'</textarea></details>';
+}
+function renderBoxes(){
+ const pool=Q.filter(x=>sTopics.size===0||sTopics.has(x.t));
+ const c=[0,0,0,0,0,0];pool.forEach(x=>c[box(x.id)]++);
+ const m=Math.max(1,...c);
+ document.getElementById('s-boxes').innerHTML=c.map(v=>'<div style="height:'+(v/m*100)+'%" title="'+v+' thẻ"></div>').join('');
+}
+sTopEl.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const t=b.dataset.t;
+ if(!t)sTopics.clear();else sTopics.has(t)?sTopics.delete(t):sTopics.add(t);
+ extra=false;renderChips();buildQueue();next();
+});
+document.getElementById('s-card').addEventListener('click',e=>{
+ if(e.target.closest('#s-show')){shown=true;renderCard();return}
+ if(e.target.closest('#s-more')){extra=true;buildQueue();next();return}
+ const r=e.target.closest('[data-r]');if(r)doRate(+r.dataset.r);
+});
+function doRate(r){if(!cur||!shown)return;rate(cur,r);if(r===1)queue.splice(Math.min(queue.length,3),0,cur);next()}
+document.addEventListener('input',e=>{const id=e.target.dataset&&e.target.dataset.note;if(id){S.notes[id]=e.target.value;save()}});
+document.addEventListener('keydown',e=>{
+ if(view!=='on-the'||/TEXTAREA|INPUT|SELECT/.test(e.target.tagName))return;
+ if(e.code==='Space'&&cur&&!shown){e.preventDefault();shown=true;renderCard()}
+ else if(shown&&['1','2','3'].includes(e.key))doRate(+e.key);
+});
+
+/* ---------- list ---------- */
+const lt=document.getElementById('l-t');
+lt.innerHTML='<option value="">Mọi chủ đề</option>'+Object.keys(T).map(k=>'<option value="'+k+'">'+T[k]+'</option>').join('');
+const STL=['Chưa học','Đang học','Đã thuộc'];
+function renderList(){
+ const q=document.getElementById('l-q').value.trim().toLowerCase(),t=lt.value,l=document.getElementById('l-l').value,s=document.getElementById('l-s').value;
+ const res=Q.filter(x=>(!t||x.t===t)&&(!l||x.l==l)&&(s===''||status(x.id)==s)&&(!q||(x.q+' '+x.a.join(' ')+' '+(x.c||'')).toLowerCase().includes(q)));
+ document.getElementById('l-count').textContent=res.length+' / '+Q.length+' câu hỏi';
+ document.getElementById('l-list').innerHTML=res.map(x=>{const st=status(x.id);return '<details class="qi" data-id="'+x.id+'"><summary><span><span class="qt">'+esc(x.q)+'</span><br>'+meta(x)+'</span><span class="st st'+st+'">'+STL[st]+'</span></summary><div class="body">'+answerHTML(x)+noteHTML(x.id)+'<p><button class="sm" data-again="'+x.id+'">Đưa vào lượt ôn hôm nay</button></p></div></details>'}).join('')||'<p class="muted">Không có câu nào khớp bộ lọc.</p>';
+}
+['l-q','l-l','l-s'].forEach(i=>document.getElementById(i).addEventListener('input',renderList));lt.addEventListener('input',renderList);
+document.getElementById('l-list').addEventListener('click',e=>{
+ const b=e.target.closest('[data-again]');if(!b)return;
+ const id=b.dataset.again;S.cards[id]=Object.assign(S.cards[id]||{n:0,miss:0},{box:1,due:today()});save();
+ b.textContent='Đã thêm ✓';b.disabled=true;
+});
+
+/* ---------- mock ---------- */
+const mTop=document.getElementById('m-topics');
+mTop.innerHTML=Object.keys(T).map(k=>'<label><input type="checkbox" value="'+k+'" checked> '+T[k]+'</label>').join('');
+let M=null,tick=null;
+document.getElementById('m-start').addEventListener('click',()=>{
+ const ts=[...mTop.querySelectorAll('input:checked')].map(i=>i.value);
+ if(!ts.length){mTop.insertAdjacentHTML('beforeend','<p class="muted" id="m-warn">Chọn ít nhất một chủ đề.</p>');return}
+ const w=document.getElementById('m-warn');if(w)w.remove();
+ const n=+document.getElementById('m-n').value, weak=document.getElementById('m-weak').checked;
+ let pool=shuffle(Q.filter(x=>ts.includes(x.t)));
+ if(weak)pool.sort((a,b)=>(status(a.id)-status(b.id))||((S.cards[b.id]?.miss||0)-(S.cards[a.id]?.miss||0)));
+ // keep topic variety: round-robin by topic
+ const g={};pool.forEach(x=>(g[x.t]=g[x.t]||[]).push(x.id));
+ const pick=[];const keys=shuffle(Object.keys(g));
+ while(pick.length<n&&keys.some(k=>g[k].length))for(const k of keys){if(g[k].length&&pick.length<n)pick.push(g[k].shift())}
+ M={ids:pick,i:0,sec:+document.getElementById('m-sec').value,score:{},notes:{},hint:{}};
+ document.getElementById('m-setup').hidden=true;document.getElementById('m-sum').hidden=true;document.getElementById('m-run').hidden=false;
+ mShow();
+});
+function mShow(){
+ clearInterval(tick);
+ const id=M.ids[M.i],x=byId[id],run=document.getElementById('m-run');
+ let left=M.sec;
+ run.innerHTML='<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline"><span class="muted">Câu '+(M.i+1)+' / '+M.ids.length+'</span><span id="m-clock" style="font-weight:600;font-variant-numeric:tabular-nums"></span></div>'+
+ '<div class="timer" id="m-timer" style="margin:10px 0 24px"><div style="width:100%"></div></div>'+
+ '<div class="card" style="min-height:0"><div>'+meta(x)+'</div><div class="q">'+esc(x.q)+'</div>'+
+ '<label class="muted" for="m-note">Ý chính bạn sẽ nói</label><textarea id="m-note" placeholder="Gạch đầu dòng ý chính, ví dụ thực tế, trade-off…">'+esc(M.notes[id]||'')+'</textarea>'+
+ '<div id="m-hint">'+(M.hint[id]?'<div class="ans">'+answerHTML(x)+'</div>':'<button id="m-showhint">Xem gợi ý đáp án</button>')+'</div>'+
+ '<div><div class="muted" style="margin-bottom:8px">Tự chấm: 1 = không trả lời được · 5 = trả lời trôi chảy, có ví dụ</div><div class="score">'+[1,2,3,4,5].map(v=>'<button data-s="'+v+'" aria-pressed="'+(M.score[id]===v)+'">'+v+'</button>').join('')+'</div></div>'+
+ '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">'+(M.i>0?'<button id="m-prev">Câu trước</button>':'')+'<button class="pri" id="m-next">'+(M.i===M.ids.length-1?'Kết thúc &amp; xem kết quả':'Câu tiếp theo')+'</button><button id="m-quit">Dừng</button></div></div>';
+ const clock=document.getElementById('m-clock'),bar=document.getElementById('m-timer');
+ const upd=()=>{const m=Math.max(0,left);clock.textContent=(left<0?'Hết giờ ':'')+Math.floor(m/60)+':'+pad(m%60);bar.firstChild.style.width=(Math.max(0,left)/M.sec*100)+'%';bar.classList.toggle('warn',left<=20)};
+ upd();tick=setInterval(()=>{left--;upd();if(left<=-1)clearInterval(tick)},1000);
+}
+document.getElementById('m-run').addEventListener('click',e=>{
+ const id=M.ids[M.i];
+ if(e.target.closest('#m-showhint')){M.hint[id]=true;document.getElementById('m-hint').innerHTML='<div class="ans">'+answerHTML(byId[id])+'</div>';return}
+ const s=e.target.closest('[data-s]');if(s){M.score[id]=+s.dataset.s;document.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',b===s));return}
+ if(e.target.closest('#m-prev')){M.i--;mShow();return}
+ if(e.target.closest('#m-next')){if(M.i<M.ids.length-1){M.i++;mShow()}else mFinish();return}
+ if(e.target.closest('#m-quit')){mFinish()}
+});
+document.getElementById('m-run').addEventListener('input',e=>{if(e.target.id==='m-note')M.notes[M.ids[M.i]]=e.target.value});
+function mFinish(){
+ clearInterval(tick);
+ const done=M.ids.filter(id=>M.score[id]);
+ const avg=done.length?done.reduce((s,id)=>s+M.score[id],0)/done.length:0;
+ const per={};done.forEach(id=>{const t=byId[id].t;(per[t]=per[t]||[]).push(M.score[id])});
+ const weak=done.filter(id=>M.score[id]<=2);
+ done.forEach(id=>{const v=M.score[id];rate(id,v<=2?1:v===3?2:3)});
+ if(done.length){S.hist.unshift({d:today(),n:done.length,avg:Math.round(avg*10)/10});S.hist=S.hist.slice(0,30);save()}
+ document.getElementById('m-run').hidden=true;
+ const sum=document.getElementById('m-sum');sum.hidden=false;
+ sum.innerHTML='<h2>Kết quả: '+(done.length?avg.toFixed(1).replace('.',',')+' / 5':'chưa chấm câu nào')+'</h2>'+
+ '<p class="muted">'+done.length+' câu đã tự chấm. Điểm đã được ghi vào lịch ôn Leitner (≤2 → ôn lại ngay, 3 → ngày mai, ≥4 → lên hộp).</p>'+
+ Object.keys(per).map(t=>{const a=per[t].reduce((s,v)=>s+v,0)/per[t].length;return '<div class="row"><div class="req">'+T[t]+'<small>'+per[t].length+' câu</small></div><div class="bar"><i class="b2" style="width:'+(a/5*100)+'%"></i></div><div class="pct">'+a.toFixed(1).replace('.',',')+'</div></div>'}).join('')+
+ (weak.length?'<h3 style="margin:28px 0 8px">Cần ôn lại</h3><ul>'+weak.map(id=>'<li>'+esc(byId[id].q)+'</li>').join('')+'</ul>':'')+
+ '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:24px"><button class="pri" id="m-again">Phỏng vấn lượt mới</button><a href="#on-the"><button tabindex="-1">Đi lật thẻ</button></a></div>';
+ document.getElementById('m-again').onclick=()=>{sum.hidden=true;document.getElementById('m-setup').hidden=false};
+}
+
+/* ---------- progress ---------- */
+function renderProgress(){
+ const st=[0,0,0];Q.forEach(x=>st[status(x.id)]++);
+ const due=Q.filter(x=>box(x.id)>0&&isDue(x.id)).length;
+ const ready=Math.round(st[2]/Q.length*100);
+ document.getElementById('p-head').textContent=ready>=70?'Bạn đã sẵn sàng '+ready+'% — giữ nhịp ôn đến ngày phỏng vấn':'Mức sẵn sàng hiện tại: '+ready+'% câu hỏi đã thuộc';
+ document.getElementById('p-kpis').innerHTML=[[Q.length,'câu hỏi'],[st[2],'đã thuộc'],[st[1],'đang học'],[st[0],'chưa học'],[due,'đến hạn hôm nay']].map(([v,l])=>'<div><b>'+v+'</b><span class="muted">'+l+'</span></div>').join('');
+ document.getElementById('p-rows').innerHTML=JD.map(([req,kind,ts,f])=>{
+  const xs=Q.filter(x=>ts.includes(x.t)&&(!f||f(x)));const c=[0,0,0];xs.forEach(x=>c[status(x.id)]++);const n=xs.length||1;
+  return '<div class="row"><div class="req">'+req+'<small>'+kind+' · '+xs.length+' câu</small></div><div class="bar"><i class="b2" style="width:'+(c[2]/n*100)+'%"></i><i class="b1" style="width:'+(c[1]/n*100)+'%"></i></div><div class="pct">'+Math.round(c[2]/n*100)+'%</div></div>'}).join('');
+ document.getElementById('p-hist').innerHTML=S.hist.length?S.hist.map(h=>'<div class="row" style="grid-template-columns:minmax(0,1fr) 70px"><div class="req">'+esc(h.d.split('-').reverse().join('/'))+'<small>'+esc(h.n)+' câu</small></div><div class="pct">'+esc(String(h.avg).replace('.',','))+' / 5</div></div>').join(''):'<p class="muted">Chưa có buổi phỏng vấn thử nào. Một buổi 10 câu mất khoảng 20–25 phút.</p>';
+}
+document.getElementById('p-reset-box').addEventListener('click',e=>{
+ const box=document.getElementById('p-reset-box');
+ if(e.target.id==='p-reset')box.innerHTML='<span>Xoá hết tiến độ, ghi chú và lịch sử?</span><button class="sm" id="p-yes" style="border-color:var(--red);color:var(--red)">Xoá</button><button class="sm" id="p-no">Huỷ</button>';
+ else if(e.target.id==='p-yes'){S={cards:{},notes:{},hist:[]};save();renderProgress();buildQueue();next();box.innerHTML='<button id="p-reset">Xoá toàn bộ tiến độ</button>'}
+ else if(e.target.id==='p-no')box.innerHTML='<button id="p-reset">Xoá toàn bộ tiến độ</button>';
+});
+
+/* ---------- routing ---------- */
+const VIEWS=['on-the','cau-hoi','phong-van','tien-do'];let view='on-the';
+function route(){
+ const h=location.hash.slice(1);view=VIEWS.includes(h)?h:'on-the';
+ VIEWS.forEach(v=>document.getElementById('v-'+v).hidden=v!==view);
+ document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')==='#'+view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ if(view==='cau-hoi')renderList();
+ if(view==='tien-do')renderProgress();
+ if(view==='on-the')renderCard();
+}
+window.addEventListener('hashchange',route);
+renderChips();buildQueue();next();route();
+}
+</script>
+</body>
+</html>
