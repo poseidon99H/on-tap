@@ -738,6 +738,11 @@ protected function runRouteWithinStack(Route $route, Request $request)
  '<b>Quy tắc 4 — dữ liệu chuyển được thành JSON:</b> mảng, Collection, Model, Paginator (là <code>Arrayable</code>/<code>Jsonable</code>), <code>JsonSerializable</code>, <code>ArrayObject</code>, <code>stdClass</code> → <code>JsonResponse</code> status 200.',
  '<b>Quy tắc 5 — còn lại</b> (chuỗi, số, view, <code>Str::of()</code>) → <code>Response</code> HTML (<code>Content-Type: text/html</code>), status 200. View được render thành chuỗi HTML khi gán vào Response.',
  '<b>Cuối cùng:</b> nếu status là 304 thì gọi <code>setNotModified()</code> (bỏ body), sau đó <code>$response->prepare($request)</code> chuẩn hoá header theo HTTP (Content-Type, charset, Content-Length, bỏ body với request HEAD…). Response đi ngược qua các middleware rồi <code>send()</code> về client.',
+ '<b>Sau khi thành Response, còn 4 chặng nữa mới tới trình duyệt:</b> ① Router chuyển giá trị thành Response (<code>prepareResponse()</code>) → ② Response đi <b>ngược</b> qua middleware của route (group + alias) → ③ Response đi <b>ngược</b> qua middleware toàn cục → ④ <code>Kernel::handle()</code> trả <code>$response</code>, <code>Application::handleRequest()</code> gọi <code>->send()</code> → sau đó <code>terminate()</code>.',
+ '<b>② và ③ — vì sao gọi là "đi ngược":</b> mỗi middleware có dạng <code>$response = $next($request);</code> ở giữa <code>handle()</code>. Code <b>trước</b> <code>$next()</code> chạy lúc request đi vào; middleware "chờ" ở <code>$next()</code> cho tới khi controller xong; code <b>sau</b> <code>$next()</code> chạy lúc response đi ra. Khi controller xong, từng middleware <b>tiếp tục từ chỗ <code>$next()</code></b>, theo thứ tự ngược với lúc vào (vào sau thì ra trước), giống gỡ từng lớp vỏ hành.',
+ '<b>Middleware quen thuộc làm việc ở chiều ra:</b> <code>StartSession</code> gắn cookie session vào response rồi <b>lưu session</b> xuống storage (vì vậy <code>session()->put()</code> trong controller chỉ được ghi thật khi response đi ra); <code>AddQueuedCookiesToResponse</code> gắn các cookie đã <code>Cookie::queue()</code>; <code>EncryptCookies</code> mã hoá cookie; <code>HandleCors</code> thêm header <code>Access-Control-Allow-*</code>. Middleware tự viết thường dùng chiều ra để thêm header bảo mật, đo thời gian xử lý, ghi log status code.',
+ '<b>Ví dụ thứ tự ngược trong nhóm <code>web</code>:</b> thứ tự vào là <code>EncryptCookies</code> → <code>AddQueuedCookiesToResponse</code> → <code>StartSession</code> → … Chiều ra thì ngược lại: <code>StartSession</code> gắn cookie session trước, <code>AddQueuedCookiesToResponse</code> gắn cookie đã queue, cuối cùng <code>EncryptCookies</code> (ra sau cùng) mã hoá <b>tất cả</b> cookie đó. Nếu thứ tự sai, sẽ có cookie lọt ra mà chưa mã hoá.',
+ '<b>Lỗi trong controller vẫn đi qua chiều ra:</b> Pipeline bắt exception và nhờ Exception Handler đổi thành Response (500, 404, 422…) ngay tại lớp đó, nên các middleware bên ngoài vẫn nhận được một Response bình thường và code sau <code>$next()</code> vẫn chạy.',
  '<b>Ý phụ — chỉ giá trị ra khỏi controller mới được chuyển đổi:</b> <code>return</code> trong service hay repository là PHP thuần, Laravel không can thiệp. Vì vậy service nên trả về dữ liệu nghiệp vụ, còn việc định dạng response (view, Resource, status code) là trách nhiệm của controller.',
  '<b>Ý phụ — Responsable là điểm mở rộng:</b> có thể tự viết class implement <code>toResponse($request)</code> để đóng gói logic trả response (xuất PDF, file Excel, trả JSON hoặc view tuỳ <code>$request->expectsJson()</code>) rồi return thẳng từ controller, giúp controller gọn.',
  '<b>Ý phụ — vì sao nên dùng API Resource thay vì return model:</b> kiểm soát field (ẩn password, token), định dạng thống nhất, tách cấu trúc DB khỏi cấu trúc API (đổi tên cột không làm vỡ client), field có điều kiện (<code>whenLoaded()</code> để không vô tình gây N+1).',
@@ -799,6 +804,40 @@ class ExportOrders implements Responsable
             ? response()->json($this->orders)
             : response()->streamDownload(fn () => $this->writeCsv(), 'orders.csv');
     }
+}
+
+// ===== Sau khi thành Response: 4 chặng =====
+// Controller return giá trị
+//   ① Router: chuyển thành Response            (prepareResponse)
+//   ② đi NGƯỢC qua middleware của route        (group + alias)
+//   ③ đi NGƯỢC qua middleware toàn cục
+//   ④ Kernel::handle() trả $response -> handleRequest() gọi ->send()
+//   (sau đó: terminate)
+
+// Mỗi middleware có dạng:
+public function handle(Request $request, Closure $next)
+{
+    // code TRƯỚC: chạy lúc request đi vào
+
+    $response = $next($request);   // <- chờ ở đây cho tới khi controller xong
+
+    // code SAU: chạy lúc response đi ra
+    $response->headers->set('X-Frame-Options', 'DENY');
+    return $response;
+}
+
+// Illuminate/Session/Middleware/StartSession.php (rút gọn)
+$response = $next($request);
+$this->addCookieToResponse($response, $session);  // gắn cookie session
+$this->saveSession($request);                     // lưu session lúc response đi ra
+return $response;
+
+// Illuminate/Foundation/Application.php (Laravel 11+)
+public function handleRequest(Request $request)
+{
+    $kernel = $this->make(HttpKernelContract::class);
+    $response = $kernel->handle($request)->send();   // ④ gửi về trình duyệt
+    $kernel->terminate($request, $response);         // rồi mới terminate
 }`],
 
 ['db',2,'Index B-Tree hoạt động thế nào? Quy tắc leftmost prefix của composite index?',[
