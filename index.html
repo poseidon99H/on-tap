@@ -898,6 +898,34 @@ PHP_FUNCTION(fastcgi_finish_request)
 // Laravel 11+: Application::handleRequest()
 $response = $kernel->handle($request)->send();   // client nhận xong response ở đây
 $kernel->terminate($request, $response);         // chạy tiếp, user không phải chờ`],
+['fw',1,'Kernel::terminate() làm những gì?',[
+ '<b>Khi nào chạy:</b> bước cuối của vòng đời, <b>sau</b> <code>$response->send()</code>. Trên PHP-FPM, client đã nhận xong response nên người dùng không phải chờ phần này.',
+ '<b>Làm 4 việc theo thứ tự:</b> ① phát event <code>Terminating</code>; ② <code>terminateMiddleware()</code>: gọi <code>terminate($request, $response)</code> của middleware nào có method này (route trước, global sau); ③ <code>$app->terminate()</code>: chạy các callback đã đăng ký bằng <code>app()->terminating(fn () => ...)</code>; ④ nếu request chạy lâu hơn ngưỡng đã đặt bằng <code>whenRequestLifecycleIsLongerThan()</code> thì gọi handler (thường để ghi log request chậm).',
+ '<b>Dùng vào việc gì:</b> việc nhẹ không ảnh hưởng tới response: ghi log, thống kê, xoá file tạm, cảnh báo request chậm. Việc nặng hoặc cần retry thì vẫn nên đẩy vào queue.',
+ '<b>Gợi ý cách nói:</b> "Sau khi gửi response, Kernel gọi <code>terminate()</code>: phát event Terminating, gọi <code>terminate()</code> của các middleware, chạy các callback <code>terminating</code>, và nếu request chạy quá ngưỡng thì gọi handler ghi log request chậm. Phần này ít dùng, em chủ yếu dùng để ghi log sau khi đã trả response."'],
+`// Illuminate/Foundation/Http/Kernel.php (Laravel 13, rút gọn)
+public function terminate($request, $response)
+{
+    $this->app['events']->dispatch(new Terminating);   // ① event
+    $this->terminateMiddleware($request, $response);   // ② terminate() của middleware
+    $this->app->terminate();                           // ③ callback app()->terminating()
+
+    // ④ request chậm hơn ngưỡng -> gọi handler
+    foreach ($this->requestLifecycleDurationHandlers as ['threshold' => $threshold, 'handler' => $handler]) {
+        if ($this->requestStartedAt->diffInMilliseconds(now()) > $threshold) {
+            $handler($this->requestStartedAt, $request, $response);
+        }
+    }
+    $this->requestStartedAt = null;
+}
+
+// Đăng ký (ví dụ trong AppServiceProvider::boot())
+app()->terminating(fn () => Log::info('Request xong'));
+
+app(\\Illuminate\\Contracts\\Http\\Kernel::class)
+    ->whenRequestLifecycleIsLongerThan(2000, function ($startedAt, $request, $response) {
+        Log::warning('Request chậm', ['url' => $request->fullUrl()]);   // > 2 giây
+    });`],
 
 ['db',2,'Index B-Tree hoạt động thế nào? Quy tắc leftmost prefix của composite index?',[
  'InnoDB dùng B+Tree; clustered index là khoá chính, secondary index lưu giá trị cột + PK.',
