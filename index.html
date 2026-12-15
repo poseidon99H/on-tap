@@ -1062,6 +1062,56 @@ ORDER BY revenue DESC LIMIT 5;`],
  'Cờ <code>Secure</code>, <code>HttpOnly</code>, <code>SameSite</code>; chỉ dùng HTTPS (HSTS).',
  'Regenerate session id sau khi đăng nhập (chống session fixation).',
  'Thời hạn hợp lý, đăng xuất phải huỷ session phía server.']],
+['sec',2,'Hai lỗi hay gặp liên quan tới output buffer: "Headers already sent" và response quá lớn làm hết bộ nhớ. Nguyên nhân, hậu quả (cả về bảo mật) và cách xử lý?',[
+ '<b>Hiểu đúng trước:</b> output buffer của PHP <b>không "tắc"</b> theo kiểu đầy rồi kẹt lại. Khi đầy, PHP hoặc tự xả xuống tầng dưới, hoặc tự nới rộng trong bộ nhớ. Sự cố thực tế nằm ở <b>thứ tự</b> dữ liệu đi ra và <b>lượng</b> dữ liệu giữ trong RAM.',
+ '<b>Lỗi 1 — "Headers already sent": dữ liệu đi ra sai thứ tự.</b> Rất hay gặp. Có output lọt ra <b>trước khi</b> Laravel gửi header, ví dụ: dấu cách hoặc dòng trống <b>trước</b> <code>&lt;?php</code> hay sau <code>?&gt;</code> trong file config, helper, route; file lưu với <b>BOM</b> (UTF-8 with BOM); <code>echo</code>, <code>var_dump</code>, <code>print_r</code> để quên trong code.',
+ '<b>Vì sao lỗi:</b> HTTP bắt buộc header đi trước body. Khi byte nội dung đầu tiên đi ra, PHP buộc phải gửi header ngay lúc đó. Đến khi <code>sendHeaders()</code> chạy thì đã muộn: <code>Warning: Cannot modify header information - headers already sent by (output started at /app/config/x.php:1)</code>. Trong Symfony, <code>sendHeaders()</code> kiểm tra <code>headers_sent()</code>; nếu đã gửi thì chỉ thử đặt status rồi <b>bỏ qua toàn bộ header và cookie còn lại</b> mà không báo gì thêm.',
+ '<b>Hậu quả chức năng:</b> cookie session không được gửi (người dùng bị đăng xuất liên tục, lỗi CSRF <b>419</b>), redirect không chạy (header <code>Location</code> mất), sai <code>Content-Type</code> (JSON hiển thị như HTML, file tải về bị hỏng).',
+ '<b>Hậu quả bảo mật:</b> các header bảo vệ bị mất mà không ai để ý: <code>Content-Security-Policy</code>, <code>X-Frame-Options</code> (chống clickjacking), <code>Strict-Transport-Security</code>, <code>X-Content-Type-Options</code>; cookie mất cờ <code>HttpOnly</code>/<code>Secure</code>/<code>SameSite</code>. Ngoài ra <code>var_dump</code>/<code>dd</code> quên trên production có thể <b>lộ dữ liệu</b> (biến môi trường, thông tin user, cấu trúc object), và <code>display_errors=On</code> làm lộ đường dẫn file trên server.',
+ '<b>Vì sao "local chạy, server lỗi":</b> máy local thường bật <code>output_buffering = 4096</code>, mấy byte thừa nằm trong buffer nên header vẫn kịp gửi trước. Server tắt <code>output_buffering</code> thì byte thừa đi ra ngay và gây lỗi. Nghĩa là buffer chỉ <b>che</b> lỗi, không sửa lỗi.',
+ '<b>Cách xử lý lỗi 1:</b> đọc đúng file và dòng trong thông báo (<code>output started at ...</code>). <b>Bỏ thẻ đóng <code>?&gt;</code></b> ở cuối các file chỉ chứa PHP (PSR-12 yêu cầu), lưu file dạng UTF-8 <b>không BOM</b> (cấu hình trong <code>.editorconfig</code>). Phòng ngừa: PHP-CS-Fixer/Pint trong CI, rule cấm <code>dd</code>/<code>var_dump</code>/<code>dump</code> khi review hoặc bằng PHPStan, và production đặt <code>display_errors=Off</code>, <code>APP_DEBUG=false</code>.',
+ '<b>Lỗi 2 — Response quá lớn, bị giữ hết trong bộ nhớ.</b> Laravel build <b>toàn bộ nội dung</b> response trong RAM rồi mới <code>echo</code> ra. Với dữ liệu lớn (xuất CSV hàng trăm nghìn dòng, trả JSON khổng lồ, <code>Model::all()</code>, đọc file lớn bằng <code>file_get_contents</code>) sẽ gặp <code>Allowed memory size of 134217728 bytes exhausted</code>. Script chết <b>trước khi kịp gửi</b> gì cho Nginx, người dùng nhận lỗi 500 hoặc trang trắng.',
+ '<b>Góc nhìn bảo mật của lỗi 2 — từ chối dịch vụ (DoS):</b> một endpoint tốn bộ nhớ hoặc chạy lâu, không giới hạn, có thể bị gọi liên tục để chiếm hết RAM và hết worker PHP-FPM (<code>pm.max_children</code>), làm cả hệ thống ngừng phản hồi. Ví dụ: <code>?per_page=1000000</code> không giới hạn, export không cần đăng nhập. Đừng "sửa" bằng <code>memory_limit = -1</code>: lỗi không còn hiện ra nhưng server có thể bị cạn RAM.',
+ '<b>Cách xử lý lỗi 2:</b> gửi dần từng phần thay vì gom cả cục: <code>response()->streamDownload()</code>/<code>stream()</code> kết hợp <code>lazy()</code>/<code>cursor()</code>/<code>chunkById()</code>, ghi thẳng ra <code>php://output</code>; JSON lớn dùng <code>response()->streamJson()</code>; file có sẵn dùng <code>response()->download()</code>/<code>file()</code> (đọc file theo từng khối, không nạp cả file vào RAM). Kèm giới hạn: phân trang có trần (<code>min($request->integer(\'per_page\', 20), 100)</code>), bắt đăng nhập và phân quyền, <code>throttle</code>; export thật lớn thì đẩy vào <b>queue</b>, xong gửi link tải qua email.',
+ '<b>Lưu ý khi stream:</b> header đã gửi đi ngay từ đầu, nên nếu lỗi giữa chừng thì không thể đổi sang status 500 được nữa; file tải về sẽ bị thiếu. Nên ghi log và kiểm tra quyền, dữ liệu <b>trước</b> khi bắt đầu stream. Nếu Nginx bật <code>fastcgi_buffering</code>, dữ liệu stream có thể bị gom lại ở Nginx; với response cần đẩy ra ngay thì gửi kèm header <code>X-Accel-Buffering: no</code>.',
+ '<b>Gợi ý cách nói:</b> "Có hai lỗi em hay gặp. Một là headers already sent: có byte lọt ra trước header, thường do khoảng trắng sau <code>?&gt;</code>, file có BOM hoặc <code>var_dump</code> quên xoá; hậu quả là mất cookie session, lỗi 419, và mất luôn các header bảo mật như CSP, HSTS. Em sửa theo dòng <code>output started at</code>, bỏ <code>?&gt;</code>, lưu UTF-8 không BOM và chặn bằng linter trong CI. Hai là response quá lớn làm hết bộ nhớ: Laravel build cả response trong RAM. Em chuyển sang stream với <code>lazy()</code> và <code>streamDownload()</code>, giới hạn <code>per_page</code>, thêm throttle, và export lớn thì đẩy vào queue, vì endpoint không giới hạn cũng là một điểm có thể bị tấn công DoS."'],
+`// ===== Lỗi 1: Headers already sent =====
+// config/x.php
+ <?php            // <- 1 dấu cách TRƯỚC <?php = output lọt ra sớm
+return [...];
+?>                // <- dòng trống SAU ?> cũng là output. Cách đúng: bỏ hẳn ?>
+
+// Warning: Cannot modify header information - headers already sent by
+// (output started at /app/config/x.php:1)
+
+// Symfony Response::sendHeaders() (rút gọn)
+if (headers_sent()) {
+    header('HTTP/1.1 ...');   // chỉ thử đặt status
+    return $this;             // Set-Cookie, CSP, HSTS... bị BỎ QUA hết
+}
+
+// ===== Lỗi 2: Response quá lớn =====
+// SAI: gom toàn bộ vào RAM
+return response(User::all()->map(fn ($u) => "$u->id,$u->email")->implode("\\n"));
+// => Allowed memory size of 134217728 bytes exhausted
+
+// ĐÚNG: xuất CSV lớn, ghi từng dòng, không giữ cả file trong RAM
+return response()->streamDownload(function () {
+    $out = fopen('php://output', 'w');
+    User::query()->lazy()->each(fn ($u) => fputcsv($out, [$u->id, $u->email]));
+    fclose($out);
+}, 'users.csv', ['Content-Type' => 'text/csv']);
+
+// JSON lớn: stream từng phần tử
+return response()->streamJson(['users' => User::query()->lazy()]);
+
+// Giới hạn để tránh bị lạm dụng (DoS)
+$perPage = min($request->integer('per_page', 20), 100);
+Route::get('/export/users', ExportUsersController::class)
+    ->middleware(['auth', 'can:export-users', 'throttle:5,1']);
+
+// Export thật lớn: đẩy vào queue, xong gửi link qua email
+ExportUsersJob::dispatch($request->user());`],
 
 ['ops',1,'Bạn làm việc với Git theo quy trình nào? Merge khác rebase?',[
  'Git Flow (develop, feature, release, hotfix) hoặc trunk-based với feature branch ngắn + pull request.',
