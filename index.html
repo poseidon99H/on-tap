@@ -839,6 +839,65 @@ public function handleRequest(Request $request)
     $response = $kernel->handle($request)->send();   // ④ gửi về trình duyệt
     $kernel->terminate($request, $response);         // rồi mới terminate
 }`],
+['fw',3,'$response->send() gửi dữ liệu về trình duyệt thế nào? fastcgi_finish_request() làm gì và vì sao terminate() chạy được sau khi client đã nhận response?',[
+ '<b>Ý chính:</b> dữ liệu <b>không đi thẳng</b> từ <code>echo</code> tới trình duyệt. Nó đi qua nhiều tầng, và tầng nào cũng có thể đang <b>giữ dữ liệu lại</b>: Code PHP (<code>header()</code>, <code>echo</code>) → output buffer của PHP (1 hoặc nhiều tầng: <code>ob_start()</code>, <code>output_buffering</code> trong php.ini) → buffer FastCGI của PHP-FPM → socket (giao thức FastCGI) → Nginx (cũng có buffer riêng: <code>fastcgi_buffering</code>) → trình duyệt.',
+ '<b><code>sendHeaders()</code> thực chất làm gì:</b> gọi <code>header()</code> cho status line, từng header và <code>Set-Cookie</code> (Symfony bản mới dùng <code>header(\'Set-Cookie: ...\')</code>, bản cũ dùng <code>setcookie()</code>). Lệnh này <b>chưa gửi gì ra mạng</b>. PHP chỉ <b>ghi header vào một danh sách</b> trong bộ nhớ. Header chỉ thực sự được gửi khi có byte nội dung đầu tiên được xuất ra khỏi output buffer, hoặc khi bị ép gửi. Đó là lý do có lỗi "headers already sent" khi lỡ <code>echo</code> trước <code>header()</code>.',
+ '<b><code>sendContent()</code> thực chất làm gì:</b> chỉ là <code>echo $this->content</code>. Nội dung đi vào <b>output buffer của PHP</b>. Nếu buffer chưa đầy, dữ liệu <b>nằm đó</b>. Nếu đầy, một phần được chuyển xuống buffer FastCGI, rồi được đóng gói thành các gói tin <code>FCGI_STDOUT</code> gửi cho Nginx.',
+ '<b>Vì vậy, sau hai hàm này:</b> một phần (hoặc toàn bộ) dữ liệu <b>có thể vẫn kẹt trong các buffer</b>; và quan trọng hơn, <b>Nginx không biết response đã xong hay chưa</b>. Nó vẫn chờ thêm dữ liệu, và trình duyệt vẫn đang "loading".',
+ '<b><code>fastcgi_finish_request()</code> làm tuần tự 4 việc</b> (mã C trong PHP-FPM): ① <code>php_output_end_all()</code> — xả và đóng <b>tất cả</b> tầng output buffer của PHP; ② <code>php_header()</code> — gửi header nếu chưa gửi; ③ <code>fcgi_end()</code> — gửi gói <code>FCGI_END_REQUEST</code> và flush buffer FastCGI, báo cho Nginx "response đã xong"; ④ <code>fcgi_close()</code> — đóng (hoặc trả về keep-alive) kết nối với Nginx. Nginx nhận đủ dữ liệu, trả nốt cho trình duyệt và trình duyệt ngừng "loading".',
+ '<b>Sau đó script PHP vẫn chạy tiếp</b> trong worker. Đây chính là lúc <code>$kernel->terminate()</code> chạy: <code>terminate()</code> của middleware, callback <code>app()->terminating()</code>, <code>defer()</code> (Laravel 11+)… mà người dùng không phải chờ. Mọi <code>echo</code> sau thời điểm này bị bỏ đi.',
+ '<b>Symfony <code>Response::send()</code> chọn theo môi trường:</b> có <code>fastcgi_finish_request</code> (PHP-FPM) thì gọi nó; có <code>litespeed_finish_request</code> (LiteSpeed) thì gọi nó; còn lại (Apache mod_php, <code>php artisan serve</code>…) thì chỉ <code>closeOutputBuffers()</code> + <code>flush()</code>: dữ liệu được đẩy đi, nhưng kết nối <b>chưa đóng</b>, nên trình duyệt có thể vẫn chờ tới khi <code>terminate()</code> chạy xong.',
+ '<b>Lưu ý khi dựa vào việc này:</b> (1) worker FPM <b>vẫn bận</b> cho tới khi terminate xong, việc nặng sẽ chiếm hết <code>pm.max_children</code> và request mới phải xếp hàng; (2) <code>max_execution_time</code> vẫn tính; (3) lỗi xảy ra lúc này người dùng không thấy, chỉ có trong log. Vì vậy việc nhẹ (ghi log, thống kê, xoá file tạm) thì để ở terminate; việc nặng hoặc cần retry (gửi mail, gọi API bên thứ ba, xử lý ảnh) thì đẩy vào <b>queue</b>.',
+ '<b>Gợi ý cách nói:</b> "<code>send()</code> gọi <code>sendHeaders()</code> và <code>sendContent()</code>, nhưng hai hàm này chỉ đưa header và nội dung vào buffer của PHP, chưa chắc đã ra mạng, và Nginx chưa biết response đã kết thúc. Trên PHP-FPM, Symfony gọi tiếp <code>fastcgi_finish_request()</code>: xả hết output buffer, gửi header, gửi gói <code>FCGI_END_REQUEST</code> cho Nginx rồi đóng kết nối. Trình duyệt nhận xong response, còn script vẫn chạy tiếp, nên <code>terminate()</code> chạy mà người dùng không phải chờ. Nhưng worker vẫn bận, nên việc nặng em đẩy vào queue."'],
+`// Đường đi của dữ liệu
+// Trình duyệt ⇄ Nginx ⇄ (FastCGI qua socket) ⇄ PHP-FPM worker
+//                                               │
+//                         ┌─────────────────────┴─────────────┐
+//                         │ Code PHP: header(), echo          │
+//                         │        ↓                          │
+//                         │ Output buffer của PHP (1..n tầng) │
+//                         │        ↓                          │
+//                         │ Buffer FastCGI của FPM            │
+//                         └───────────────────────────────────┘
+
+// vendor/symfony/http-foundation/Response.php
+public function send(bool $flush = true): static
+{
+    $this->sendHeaders();          // header() -> chỉ ghi vào danh sách trong bộ nhớ
+    $this->sendContent();          // echo $this->content -> vào output buffer
+
+    if (!$flush) {
+        return $this;
+    }
+
+    if (\\function_exists('fastcgi_finish_request')) {
+        fastcgi_finish_request();                 // PHP-FPM: xả hết + đóng kết nối
+    } elseif (\\function_exists('litespeed_finish_request')) {
+        litespeed_finish_request();               // LiteSpeed
+    } elseif (!\\in_array(\\PHP_SAPI, ['cli', 'phpdbg', 'embed'], true)) {
+        static::closeOutputBuffers(0, true);      // mod_php...: chỉ xả buffer
+        flush();                                  // kết nối CHƯA đóng
+    }
+    return $this;
+}
+
+/* php-src: sapi/fpm/fpm/fpm_main.c */
+PHP_FUNCTION(fastcgi_finish_request)
+{
+    fcgi_request *request = (fcgi_request*) SG(server_context);
+    if (!fcgi_is_closed(request)) {
+        php_output_end_all();      // ① xả và đóng TẤT CẢ tầng output buffer
+        php_header();              // ② gửi header nếu chưa gửi
+        fcgi_end(request);         // ③ gửi FCGI_END_REQUEST + flush -> Nginx biết đã xong
+        fcgi_close(request, 0, 0); // ④ đóng kết nối với Nginx
+        RETURN_TRUE;
+    }
+    RETURN_FALSE;
+}
+
+// Laravel 11+: Application::handleRequest()
+$response = $kernel->handle($request)->send();   // client nhận xong response ở đây
+$kernel->terminate($request, $response);         // chạy tiếp, user không phải chờ`],
 
 ['db',2,'Index B-Tree hoạt động thế nào? Quy tắc leftmost prefix của composite index?',[
  'InnoDB dùng B+Tree; clustered index là khoá chính, secondary index lưu giá trị cột + PK.',
