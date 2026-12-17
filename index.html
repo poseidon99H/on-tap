@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ôn phỏng vấn PHP Developer</title>
-<meta name="claude:search" content="Trang ôn tập phỏng vấn cho vị trí PHP Developer (Laravel, MySQL, thương mại điện tử, Stripe, bảo mật, Git/CI-CD, tài liệu BD/Detail Design). Người dùng lật thẻ câu hỏi theo phương pháp nhắc lại ngắt quãng Leitner, tra cứu ngân hàng câu hỏi, luyện phỏng vấn thử có bấm giờ và tự chấm điểm, rồi xem tiến độ theo từng yêu cầu của JD. Giống flashcard Anki kết hợp mock interview, giao diện trắng chữ đen với màu xanh mòng két.">
+<meta name="claude:search" content="Trang ôn tập phỏng vấn cho vị trí PHP Developer (Laravel, MySQL, thương mại điện tử, Stripe, bảo mật, Git/CI-CD, tài liệu BD/Detail Design). Người dùng làm câu hỏi trắc nghiệm 4 đáp án theo phương pháp nhắc lại ngắt quãng Leitner, tra cứu ngân hàng câu hỏi kèm giải thích, thi thử có bấm giờ và chấm tự động, rồi xem tiến độ theo từng yêu cầu của JD. Giống ứng dụng luyện trắc nghiệm kết hợp flashcard Anki, giao diện trắng chữ đen với màu xanh mòng két.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:wght@500;700&display=swap">
 <style>
@@ -44,7 +44,15 @@ textarea{width:100%;min-height:96px;resize:vertical}
 /* study */
 .study{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:32px;align-items:start}
 .card{border:1px solid var(--rule);border-radius:14px;padding:clamp(20px,3vw,36px);min-height:420px;display:flex;flex-direction:column;gap:16px;background:var(--bg)}
-.card .q{font-family:Lora,"Times New Roman",serif;font-size:clamp(22px,2.8vw,30px);line-height:1.25}
+.card .q{font-family:Lora,"Times New Roman",serif;font-size:clamp(19px,2.2vw,24px);line-height:1.35}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;min-height:48px;height:auto;padding:11px 14px;font-weight:500;line-height:1.45}
+.opt>b{flex:none;width:26px;height:26px;border-radius:50%;border:1px solid var(--rule);display:grid;place-items:center;font-size:13px}
+.opt:disabled{cursor:default;color:var(--ink)}
+.opt.sel{border-color:var(--teal);background:color-mix(in srgb,var(--teal) 10%,transparent)}.opt.sel>b{background:var(--teal);color:var(--teal-ink);border-color:var(--teal)}
+.opt.ok{border-color:var(--green);background:color-mix(in srgb,var(--green) 12%,transparent)}.opt.ok>b{background:var(--green);color:var(--bg);border-color:var(--green)}
+.opt.bad{border-color:var(--red);background:color-mix(in srgb,var(--red) 10%,transparent)}.opt.bad>b{background:var(--red);color:var(--bg);border-color:var(--red)}
+.vd{font-weight:600;margin:0}.vd.ok{color:var(--green)}.vd.bad{color:var(--red)}
 .ans{border-top:1px solid var(--rule);padding-top:16px}
 .ans ul{margin:0;padding-left:20px}.ans li{margin:6px 0}
 .rate{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:auto}
@@ -108,9 +116,9 @@ footer{border-top:1px solid var(--rule);padding:20px 0;color:var(--mute);font-si
   <h1>Ôn phỏng vấn PHP Developer</h1>
   <p class="sub">Bám theo JD vị trí PHP (4+ năm) tại NTQ Solution: PHP &amp; Laravel/Symfony/CakePHP, MySQL và tối ưu, thương mại điện tử, Stripe, bảo mật, Git/CI-CD, tài liệu BD/Detail Design cho dự án Nhật.</p>
   <nav aria-label="Chế độ">
-   <a href="#on-the">Lật thẻ</a>
+   <a href="#on-the">Luyện tập</a>
    <a href="#cau-hoi">Ngân hàng câu hỏi</a>
-   <a href="#phong-van">Phỏng vấn thử</a>
+   <a href="#phong-van">Thi thử</a>
    <a href="#tien-do">Tiến độ &amp; mẹo</a>
   </nav>
  </div>
@@ -123,14 +131,14 @@ footer{border-top:1px solid var(--rule);padding:20px 0;color:var(--mute);font-si
   <div class="study" style="margin-top:20px">
    <div class="card" id="s-card" aria-live="polite"></div>
    <aside class="side">
-    <div><div class="big" id="s-left">0</div><div class="muted">thẻ còn lại trong lượt này</div></div>
+    <div><div class="big" id="s-left">0</div><div class="muted">câu còn lại trong lượt này</div></div>
     <div>
      <h3 style="margin-bottom:10px">Hộp Leitner</h3>
      <div class="boxes" id="s-boxes"></div>
      <div class="blab"><span>Mới</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
-     <p class="muted" style="font-size:14px;margin:10px 0 0">Nhớ rõ → lên hộp, ôn lại sau 1/3/7/14/30 ngày. Chưa nhớ → về hộp 1, gặp lại ngay trong lượt.</p>
+     <p class="muted" style="font-size:14px;margin:10px 0 0">Trả lời đúng → lên hộp, ôn lại sau 1/3/7/14/30 ngày. Sai → về hộp 1, gặp lại ngay trong lượt.</p>
     </div>
-    <div class="muted" style="font-size:14px"><kbd>Space</kbd> hiện đáp án · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> tự đánh giá</div>
+    <div class="muted" style="font-size:14px"><kbd>1</kbd>–<kbd>4</kbd> chọn đáp án · <kbd>Enter</kbd> câu tiếp theo</div>
    </aside>
   </div>
  </section>
@@ -151,16 +159,16 @@ footer{border-top:1px solid var(--rule);padding:20px 0;color:var(--mute);font-si
  <!-- MOCK -->
  <section id="v-phong-van" hidden>
   <div id="m-setup">
-   <h2>Phỏng vấn thử</h2>
-   <p class="sub">Câu hỏi được rút ngẫu nhiên, ưu tiên chủ đề bạn đang yếu. Trả lời thành tiếng trong thời gian giới hạn, ghi ý chính, rồi mới xem gợi ý và tự chấm 1–5.</p>
+   <h2>Thi thử trắc nghiệm</h2>
+   <p class="sub">Câu hỏi được rút ngẫu nhiên, trải đều các chủ đề và ưu tiên câu bạn đang yếu. Mỗi câu có giới hạn thời gian; nộp bài xong mới xem đáp án, giải thích và điểm theo từng chủ đề.</p>
    <div class="setup">
     <div><h3 style="margin-bottom:8px">Chủ đề</h3><div id="m-topics"></div></div>
     <div>
      <h3 style="margin-bottom:8px">Cấu hình</h3>
      <label>Số câu <select id="m-n"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></label>
-     <label>Thời gian mỗi câu <select id="m-sec"><option value="90">1,5 phút</option><option value="120" selected>2 phút</option><option value="180">3 phút</option><option value="300">5 phút</option></select></label>
+     <label>Thời gian mỗi câu <select id="m-sec"><option value="30">30 giây</option><option value="45" selected>45 giây</option><option value="60">1 phút</option><option value="90">1,5 phút</option></select></label>
      <label><input type="checkbox" id="m-weak" checked> Ưu tiên câu chưa thuộc</label>
-     <button class="pri" id="m-start" style="margin-top:12px">Bắt đầu phỏng vấn</button>
+     <button class="pri" id="m-start" style="margin-top:12px">Bắt đầu thi</button>
     </div>
    </div>
   </div>
@@ -179,7 +187,7 @@ footer{border-top:1px solid var(--rule);padding:20px 0;color:var(--mute);font-si
     <div id="p-rows"></div>
    </div>
    <div>
-    <h3>Lịch sử phỏng vấn thử</h3>
+    <h3>Lịch sử thi thử</h3>
     <div id="p-hist"></div>
    </div>
   </div>
@@ -188,11 +196,11 @@ footer{border-top:1px solid var(--rule);padding:20px 0;color:var(--mute);font-si
    <div>
     <h2 style="margin-bottom:12px">Cách ôn hiệu quả</h2>
     <ol class="steps">
-     <li><b>Nhớ chủ động (active recall):</b> tự trả lời thành tiếng trước khi bấm hiện đáp án. Đọc đáp án thụ động tạo cảm giác "đã biết" giả.</li>
-     <li><b>Lặp lại ngắt quãng (Leitner):</b> mỗi ngày chỉ ôn thẻ đến hạn. Thẻ nhớ rõ giãn dần 1 → 3 → 7 → 14 → 30 ngày; thẻ quên quay về hộp 1.</li>
+     <li><b>Nhớ chủ động (active recall):</b> đọc câu hỏi, tự nghĩ ra câu trả lời trước khi nhìn các đáp án. Sau khi chọn, đọc kỹ phần giải thích kể cả khi đã đúng.</li>
+     <li><b>Lặp lại ngắt quãng (Leitner):</b> mỗi ngày chỉ ôn câu đến hạn. Câu trả lời đúng giãn dần 1 → 3 → 7 → 14 → 30 ngày; câu sai quay về hộp 1.</li>
      <li><b>Gắn với kinh nghiệm thật:</b> với mỗi câu kỹ thuật, ghi vào ô "Câu trả lời của tôi" một ví dụ từ dự án bạn đã làm. Nhà tuyển dụng 4+ năm muốn nghe "tôi đã làm", không phải định nghĩa.</li>
      <li><b>Câu hành vi theo STAR:</b> Situation (bối cảnh) → Task (nhiệm vụ của bạn) → Action (bạn làm gì, chi tiết) → Result (kết quả có số liệu). Chuẩn bị sẵn 4–5 câu chuyện dùng lại được.</li>
-     <li><b>Phỏng vấn thử có bấm giờ:</b> 2 phút/câu là nhịp phổ biến. Bắt đầu bằng ý chính, rồi mới đi chi tiết và trade-off.</li>
+     <li><b>Thi thử có bấm giờ:</b> làm trọn một lượt, rồi xem lại từng câu sai. Khi phỏng vấn thật, nói ý chính trước, rồi mới đi chi tiết và trade-off.</li>
      <li><b>Ưu tiên theo JD:</b> phần "Must have" (PHP, framework, MySQL, tối ưu, e-commerce, tài liệu BD/DD) trước; "Nice to have" (CI/CD, bảo mật, dự án Nhật, Stripe) sau.</li>
     </ol>
    </div>
@@ -215,7 +223,7 @@ footer{border-top:1px solid var(--rule);padding:20px 0;color:var(--mute);font-si
   </div>
  </section>
 </main>
-<footer><div class="wrap">Đáp án là gợi ý tóm tắt để ôn; hãy diễn đạt lại bằng kinh nghiệm của chính bạn.</div></footer>
+<footer><div class="wrap">Phần giải thích là gợi ý tóm tắt để ôn; khi phỏng vấn hãy diễn đạt lại bằng kinh nghiệm của chính bạn.</div></footer>
 
 <script>
 {
@@ -270,9 +278,65 @@ if ($pos === false) { /* đúng: chỉ khi không tìm thấy */ }`],
  'I – Interface segregation: interface nhỏ, đúng mục đích.',
  'D – Dependency inversion: phụ thuộc vào interface, inject qua constructor.']],
 ['php',2,'Dependency Injection là gì? DI container làm gì?',[
- 'DI: phụ thuộc được truyền vào (constructor/setter) thay vì tự <code>new</code> bên trong → dễ thay thế, dễ test.',
- 'Container: đăng ký cách tạo đối tượng (bind/singleton), tự resolve phụ thuộc bằng Reflection (autowiring).',
- 'Service Locator (gọi container ở mọi nơi) bị coi là anti-pattern vì ẩn phụ thuộc.']],
+ '<b>Dependency là gì:</b> class A cần class B để làm việc thì B là dependency của A. Ví dụ <code>OrderService</code> cần <code>PaymentGateway</code> để thanh toán và <code>Mailer</code> để gửi mail xác nhận.',
+ '<b>Vấn đề khi tự <code>new</code>:</b> nếu A tự <code>new StripeGateway()</code> bên trong thì A <b>dính chặt</b> (tight coupling) vào class cụ thể đó. Muốn đổi sang cổng khác phải sửa A; khi test không thay được bằng bản giả nên test sẽ gọi Stripe thật; và nhìn chữ ký của A không biết nó cần những gì.',
+ '<b>DI:</b> dependency được <b>truyền vào từ bên ngoài</b> thay vì tự <code>new</code> bên trong → dễ thay thế, dễ test, phụ thuộc lộ rõ ở constructor.',
+ '<b>Ba kiểu inject:</b> <b>constructor injection</b> (phổ biến nhất, cho dependency bắt buộc), <b>setter injection</b> (cho dependency tuỳ chọn, đổi được sau khi tạo), <b>method injection</b> (chỉ cần trong một method; Laravel dùng nhiều ở method của controller, ví dụ <code>store(Request $request, OrderService $service)</code>).',
+ '<b>DI, IoC và DIP khác nhau:</b> <b>IoC</b> (Inversion of Control) là nguyên lý chung: class không tự điều khiển việc tạo dependency, mà nhường cho bên ngoài. <b>DI</b> là một <b>kỹ thuật</b> cụ thể để thực hiện IoC: truyền dependency vào. <b>DIP</b> (chữ D trong SOLID) là <b>nguyên lý thiết kế</b>: module cấp cao và cấp thấp cùng phụ thuộc vào abstraction (interface). DI không bắt buộc dùng interface, nhưng DI cộng interface mới đạt được DIP.',
+ '<b>Service Container (DI container) làm gì:</b> là công cụ Laravel dùng để thực hiện Dependency Injection. Thay vì class tự <code>new</code> các dependency của nó, class chỉ <b>khai báo những gì mình cần qua constructor</b>, thường là interface.',
+ '<b>Binding:</b> container lưu các binding, tức là <b>interface nào ứng với class nào</b>, và tạo theo kiểu thường (<code>bind</code>: mỗi lần resolve một object mới) hay <code>singleton</code> (cả ứng dụng dùng chung một object).',
+ '<b>Auto-wiring:</b> khi cần một object, container dùng <b>Reflection</b> đọc constructor, <b>tự tạo các dependency theo kiểu đệ quy</b> (dependency của dependency…) rồi inject vào.',
+ '<b>Khi nào phải bind:</b> class cụ thể thì <b>không cần khai báo gì</b>, container tự tạo được. Chỉ cần bind khi tham số là <b>interface</b> (container không biết chọn class nào), <b>giá trị nguyên thủy</b> (string/int như API key, container không đoán được) hoặc khi <b>muốn dùng chung</b> một instance (singleton).',
+ '<b>Lợi ích:</b> code phụ thuộc vào <b>abstraction</b> chứ không phụ thuộc vào class cụ thể. Đổi implementation chỉ cần <b>sửa binding</b> ở một chỗ; khi test thì thay bằng bản giả (mock/fake) dễ dàng.',
+ '<b>Service Locator</b> (gọi <code>app()</code>/container ở mọi nơi bên trong class) bị coi là anti-pattern vì làm ẩn dependency: nhìn constructor không thấy class cần gì.',
+ '<b>Câu trả lời khi phỏng vấn:</b> "Dependency là thứ một class cần để làm việc. DI là truyền dependency vào từ bên ngoài, thường qua constructor, thay vì tự <code>new</code>. Trong Laravel, Service Container lưu binding interface → class, dùng Reflection đọc constructor và tự tạo dependency đệ quy rồi inject vào. Class cụ thể không cần bind; chỉ bind interface, giá trị nguyên thủy hoặc singleton. Nhờ vậy code phụ thuộc vào abstraction: đổi implementation chỉ sửa binding, test thì thay bằng bản giả."',
+ '<b>Các câu hỏi tiếp theo hay gặp:</b>',
+ '<b>DI khác Service Container thế nào?</b> DI là nguyên lý; Container là công cụ tự động hoá nguyên lý đó.',
+ '<b><code>bind</code> khác <code>singleton</code>?</b> <code>bind</code> tạo mới mỗi lần resolve; <code>singleton</code> tạo một lần rồi dùng chung.',
+ '<b>Container khác Service Provider?</b> Provider là nơi <b>đăng ký</b> binding; Container là nơi <b>lưu và resolve</b>.',
+ '<b>Auto-wiring hoạt động thế nào?</b> Reflection đọc type-hint của constructor, resolve đệ quy từng tham số.',
+ '<b>Khi nào auto-wiring lỗi?</b> Interface chưa bind (<code>Target [...] is not instantiable</code>), tham số nguyên thuỷ không có giá trị mặc định (<code>Unresolvable dependency</code>).',
+ '<b>Facade liên quan gì tới Container?</b> Facade là cửa lấy object từ container bằng cú pháp giống static, cùng instance với DI.',
+ '<b>Lưu ý:</b> nắm chắc phần này là đủ cho đa số vòng phỏng vấn. Các chi tiết constructor của <code>Application</code>, alias, PSR (thẻ Service Container và thẻ Facade ở nhóm Laravel) là <b>phần nâng cao</b>, dùng khi được hỏi sâu thêm.'],
+`// ❌ Không DI: tự new → dính chặt vào Stripe, khó test
+class OrderService
+{
+    public function checkout(Order $order)
+    {
+        $gateway = new StripeGateway('sk_live_...');
+        $gateway->charge($order->total);
+    }
+}
+
+// ✅ DI: chỉ khai báo cần gì, qua interface
+class OrderService
+{
+    public function __construct(
+        private PaymentGateway $gateway,   // interface → phải bind
+        private Mailer $mailer,            // class cụ thể → tự resolve
+    ) {}
+
+    public function checkout(Order $order)
+    {
+        $this->gateway->charge($order->total);
+    }
+}
+
+// AppServiceProvider::register()
+$this->app->bind(PaymentGateway::class, StripeGateway::class);  // interface → class
+$this->app->singleton(Cart::class);                             // dùng chung
+$this->app->when(StripeGateway::class)                          // giá trị nguyên thủy
+    ->needs('$apiKey')
+    ->giveConfig('services.stripe.secret');
+
+// Controller: container tự tạo OrderService → StripeGateway, Mailer (đệ quy)
+public function store(Request $request, OrderService $service) { ... }
+
+// Đổi cổng thanh toán: chỉ sửa binding
+$this->app->bind(PaymentGateway::class, PaypalGateway::class);
+
+// Test: thay bằng bản giả
+$this->app->instance(PaymentGateway::class, new FakeGateway());`],
 ['php',1,'Các magic method thường dùng?',[
  '<code>__construct</code>, <code>__destruct</code>, <code>__get/__set/__isset/__unset</code> (truy cập thuộc tính không tồn tại).',
  '<code>__call/__callStatic</code> (Facade, Eloquent scope), <code>__invoke</code> (đối tượng gọi như hàm, single-action controller).',
@@ -456,17 +520,265 @@ require __DIR__.'/../vendor/autoload.php';
 // "php artisan down" chỉ tạo file storage/framework/down (JSON),
 // và middleware CheckForMaintenanceMode kiểm tra sau khi app đã boot.`],
 ['fw',2,'Service Container và Service Provider: register() khác boot() thế nào?',[
+ '<b>Service Container là gì:</b> công cụ quản lý dependency và thực hiện Dependency Injection trong Laravel. Nó lưu cách khởi tạo các class, rồi tự động tạo và inject dependency khi cần, giúp code ít phụ thuộc vào nhau và dễ test hơn.',
+ '<b>Service Provider là gì:</b> một class kế thừa <code>Illuminate\\Support\\ServiceProvider</code>, được Laravel khởi tạo và chạy ở đầu mỗi request, <b>trước</b> khi request đi vào middleware và router. Nhiệm vụ của nó là đăng ký các service vào Service Container (trong <code>register()</code>) và thực hiện các thiết lập cần dùng tới những service đó (trong <code>boot()</code>).',
  'Container quản lý binding: <code>bind</code>, <code>singleton</code>, <code>scoped</code>, contextual binding.',
  '<code>register()</code> chỉ để bind vào container, chưa được dùng service khác.',
- '<code>boot()</code> chạy sau khi mọi provider đã register: đăng ký event, route, view composer, macro.']],
+ '<code>boot()</code> chạy sau khi mọi provider đã register: đăng ký event, route, view composer, macro.',
+ '<b>Một cách dùng <code>boot()</code> rất đáng làm:</b> đặt "khoá an toàn": <code>Model::shouldBeStrict(! $this-&gt;app-&gt;isProduction())</code> để Eloquent ném lỗi ngay khi dev nếu có N+1, gán thuộc tính ngoài <code>$fillable</code>, hay đọc thuộc tính chưa được select; và <code>DB::prohibitDestructiveCommands($this-&gt;app-&gt;isProduction())</code> để chặn <code>migrate:fresh</code>, <code>db:wipe</code>… trên production (xem thẻ "Khoá an toàn trong boot()" ở nhóm Laravel).',
+ '<b>registerBaseBindings() — container tự đăng ký chính nó:</b> lúc đầu <code>$app</code> chỉ là biến cục bộ trong <code>index.php</code>. Trong constructor của <code>Application</code>, <code>registerBaseBindings()</code> đưa container ra những chỗ <b>ở đâu cũng lấy được</b>: lưu vào biến static qua <code>static::setInstance($this)</code>, và đăng ký chính instance đó vào kho <code>$instances</code> dưới key <code>\'app\'</code> và <code>Container::class</code>. Nhờ vậy helper <code>app()</code>, Facade hay class type-hint <code>Container</code>/<code>Application</code> đều nhận <b>cùng một instance container duy nhất</b>, thay vì auto-wiring tạo ra một container mới rỗng.',
+ '<b>Câu ngắn khi phỏng vấn:</b> "Nó giúp container có thể tự resolve chính nó, để toàn bộ ứng dụng dùng chung một instance container duy nhất."',
+ '<b>Helper <code>app()</code> và các helper dựa trên nó:</b> <code>app()</code> đọc biến static do <code>setInstance()</code> gán, qua <code>Container::getInstance()</code>. Không truyền tham số thì trả về container; truyền tên thì gọi <code>make()</code>. Rất nhiều helper quen thuộc thực chất đều gọi <code>app()</code>: <code>config()</code>, <code>view()</code>, <code>request()</code>, <code>auth()</code>, <code>cache()</code>…',
+ '<b>Ví dụ thực tế:</b> gọi <code>config()</code> trong model, trait hay hàm helper tự viết — những chỗ không có biến <code>$app</code> — vẫn chạy được vì nó lấy container từ biến static.',
+ '<b>registerBaseServiceProviders() — 4 provider lõi đăng ký sớm:</b> ngay trong constructor của <code>Application</code>, Laravel đăng ký 4 provider lõi: <b>Event, Log, Context và Routing</b> (Context có từ Laravel 11). Chúng chỉ được <i>register</i>, chưa boot, tức là chỉ khai báo binding vào container.',
+ '<b>Vì sao phải sớm:</b> tiêu chí không phải là "tính năng quan trọng", mà là <b>"cần có trước khi quá trình khởi động bắt đầu"</b>. Bootstrap phát event qua <code>events</code>, lỗi được ghi qua <code>log</code>, và HTTP Kernel cần <code>router</code> ngay khi được khởi tạo (Kernel được <code>make()</code> trước khi bootstrap). Các provider còn lại như DB hay Cache được đăng ký sau, khi config đã được nạp.',
+ '<b>Câu trả lời khi phỏng vấn:</b> "<code>registerBaseServiceProviders()</code> đăng ký 4 provider lõi là Event, Log, Context và Routing ngay trong constructor của <code>Application</code>. Chúng chỉ được register, chưa boot. Lý do phải có mặt sớm hơn các provider khác là vì bootstrap phụ thuộc vào chúng: phát event qua <code>events</code>, ghi lỗi qua <code>log</code>, và HTTP Kernel cần <code>router</code> ngay khi được khởi tạo. DB, Cache… được đăng ký sau, khi config đã được nạp." Chỉ liệt kê 4 cái tên thì mới đạt mức "biết"; giải thích được <b>vì sao phải sớm</b> mới cho thấy bạn hiểu luồng khởi động.',
+ '<b>registerCoreContainerAliases() — biệt danh cho service lõi:</b> khai báo alias cho các service lõi. Class cụ thể, contract của Laravel và interface PSR đều được ánh xạ về <b>một key gốc</b> như <code>\'db\'</code>, <code>\'cache\'</code>. Nhờ đó type-hint bằng class, type-hint bằng interface hay gọi bằng tên ngắn đều trả về <b>cùng một instance</b>.',
+ '<b>Ví dụ:</b> <code>\'log\'</code> có alias <code>LogManager::class</code> và <code>Psr\\Log\\LoggerInterface</code>. Một package chỉ biết chuẩn PSR, type-hint <code>LoggerInterface</code>, vẫn nhận đúng logger của Laravel. Hàm này chỉ khai báo alias (<code>$this->alias($key, $alias)</code>), chưa tạo object nào; object chỉ được tạo khi ai đó resolve key gốc.'],
+`// Illuminate\\Foundation\\Application
+public function __construct($basePath = null)
+{
+    // ...
+    $this->registerBaseBindings();          // container tự đăng ký chính nó
+    $this->registerBaseServiceProviders();  // 4 provider lõi, chỉ register
+    $this->registerCoreContainerAliases();  // 'db', 'cache', Application::class → 'app'…
+}
+
+protected function registerBaseServiceProviders()
+{
+    $this->register(new EventServiceProvider($this));    // 'events'
+    $this->register(new LogServiceProvider($this));      // 'log'
+    $this->register(new ContextServiceProvider($this));  // Context (Laravel 11+)
+    $this->register(new RoutingServiceProvider($this));  // 'router' cho HTTP Kernel
+}
+
+public function registerCoreContainerAliases()
+{
+    foreach ([
+        'app'   => [self::class, \\Illuminate\\Contracts\\Container\\Container::class,
+                    \\Psr\\Container\\ContainerInterface::class],
+        'cache' => [\\Illuminate\\Cache\\CacheManager::class,
+                    \\Illuminate\\Contracts\\Cache\\Factory::class],
+        'cache.store' => [\\Illuminate\\Cache\\Repository::class,
+                    \\Psr\\SimpleCache\\CacheInterface::class],
+        'db'    => [\\Illuminate\\Database\\DatabaseManager::class,
+                    \\Illuminate\\Database\\ConnectionResolverInterface::class],
+        'log'   => [\\Illuminate\\Log\\LogManager::class, \\Psr\\Log\\LoggerInterface::class],
+        // ... 'events', 'router', 'view', 'auth', 'request'…
+    ] as $key => $aliases) {
+        foreach ($aliases as $alias) {
+            $this->alias($key, $alias);   // chỉ khai báo tên, chưa tạo object
+        }
+    }
+}
+
+// Cả ba đều trả về CÙNG một DatabaseManager:
+app('db');
+app(DatabaseManager::class);
+app(ConnectionResolverInterface::class);
+
+protected function registerBaseBindings()
+{
+    static::setInstance($this);                   // (a) biến static → helper app()
+    $this->instance('app', $this);                // (b) app('app'), Facade
+    $this->instance(Container::class, $this);     // (c) type-hint Container
+    // ...
+}
+
+// helpers.php
+function app($abstract = null, array $parameters = [])
+{
+    if (is_null($abstract)) {
+        return Container::getInstance();          // ← đọc biến static từ (a)
+    }
+
+    return Container::getInstance()->make($abstract, $parameters);
+}
+
+// Các helper quen thuộc đều đi qua app():
+config('app.name');   // app('config')->get('app.name')
+view('home');         // app('view')->make('home')
+request()->input();   // app('request')
+auth()->user();       // app('auth')
+cache()->get('k');    // app('cache')`],
 ['fw',2,'Facade trong Laravel hoạt động như thế nào?',[
  'Facade là class tĩnh, <code>__callStatic</code> chuyển lời gọi tới đối tượng thật lấy từ container qua <code>getFacadeAccessor()</code>.',
  'Ưu: ngắn gọn, vẫn test được (<code>Cache::shouldReceive</code>, <code>Mail::fake</code>).',
- 'Nhược: ẩn phụ thuộc; trong domain service nên inject interface.']],
+ 'Nhược: ẩn phụ thuộc; trong domain service nên inject interface.',
+ '<b>Facade thực chất là gì:</b> chỉ là một lớp proxy tĩnh. Khi viết <code>Cache::get(\'key\')</code>, lớp <code>Cache</code> <b>không có</b> phương thức tĩnh <code>get()</code> nào. Nó chuyển lời gọi tới một object thật đang nằm trong Service Container.',
+ '<b>Bước 1 — <code>__callStatic</code> bắt lời gọi:</b> đây là magic method của PHP, chạy khi gọi một phương thức tĩnh không tồn tại hoặc không truy cập được. Nó gọi <code>static::getFacadeRoot()</code> để lấy object thật (chưa có thì ném <code>RuntimeException: A facade root has not been set.</code>), rồi gọi <code>$instance-&gt;$method(...$args)</code>.',
+ '<b>Để ý chữ <code>static::</code></b> (late static binding): nhờ nó, <code>static::getFacadeAccessor()</code> gọi đúng phương thức của lớp con (<code>Cache</code>, <code>Route</code>, <code>DB</code>…), không phải của lớp <code>Facade</code>.',
+ '<b>Bước 2 — <code>getFacadeAccessor()</code> trả về key:</b> mỗi facade con chỉ khai báo key mà nó đại diện trong container: <code>Cache</code> → <code>\'cache\'</code> → <code>CacheManager</code>; <code>DB</code> → <code>\'db\'</code> → <code>DatabaseManager</code>; <code>Route</code> → <code>\'router\'</code> → <code>Router</code>; <code>Log</code> → <code>\'log\'</code> → <code>LogManager</code>. Accessor có thể là chuỗi alias hoặc tên class, ví dụ <code>return Router::class;</code>.',
+ '<b>Bước 3 — resolve và gọi:</b> <code>getFacadeRoot()</code> gọi <code>resolveFacadeInstance()</code>, lấy object từ container theo key đó (và lưu lại để lần sau khỏi resolve), rồi gọi method thật trên object.',
+ '<b>Khi nào nên tự tạo Facade:</b> chỉ cần một tiêu chí: có cần <b>thay được object phía sau</b> không, mà chủ yếu là để <b>fake khi test</b>. Ví dụ chức năng gửi SMS: viết thẳng trong helper thì lúc test nó gửi SMS thật, không mock được; đưa vào container rồi gọi qua Facade thì trong test chỉ cần <code>Sms::fake()</code>. Còn nếu chỉ là format tiền hay xử lý chuỗi thì helper là đủ, tạo Facade chỉ thêm một lớp không cần thiết.',
+ '<b>Câu trả lời khi phỏng vấn (ngắn, tự nhiên):</b> "Facade là static proxy tới object trong Service Container. Bản thân class Facade không chứa logic. Khi gọi <code>Cache::get()</code>, PHP không thấy static method <code>get</code> nên chạy <code>__callStatic</code>. Facade lấy key từ <code>getFacadeAccessor()</code>, resolve object tương ứng từ container rồi gọi <code>get()</code> trên object đó. Facade có sẵn thì em dùng hằng ngày. Tự tạo thì em ít làm, vì trong dự án em thường dùng helper cho nhanh. Với em, điều quyết định là có cần thay được object phía sau hay không, mà chủ yếu là để fake khi test. Ví dụ gửi SMS: viết thẳng trong helper thì lúc test nó gửi SMS thật; đưa vào container rồi gọi qua Facade thì test chỉ cần <code>Sms::fake()</code>. Còn chỉ là format tiền hay xử lý chuỗi thì helper là đủ."',
+ '<b>Vì sao cách trả lời này tốt:</b> chỉ có một tiêu chí, và tiêu chí đó suy ra trực tiếp từ cơ chế vừa giải thích (Facade đi qua container nên thay được object). Ví dụ SMS so với format tiền cho thấy tự rút ra từ thực tế. Việc dùng helper nhiều được nói thẳng, kèm lý do, nên không thành điểm yếu.',
+ '<b>Nếu bị hỏi sâu thêm, mọi câu trả lời quay về cùng một ý:</b> "Sao không viết static class cho gửi SMS?" → static class không thay được implementation, nên không fake được khi test. "Helper như <code>cache()</code> có test được không?" → có, vì nó cũng lấy object từ container giống Facade, chỉ khác cú pháp; helper khó test là helper <b>tự chứa logic</b> gọi ra bên ngoài.',
+ '<b>Facade khác alias thế nào:</b> trong Laravel, "alias" có <b>hai nghĩa</b>, và cả hai đều khác Facade.',
+ '<b>Facade</b> là một class thật, có logic: proxy tĩnh. Khi gọi <code>Cache::get()</code>, <code>__callStatic</code> lấy key từ <code>getFacadeAccessor()</code> (ví dụ <code>\'cache\'</code>), resolve object thật từ container rồi gọi method trên object đó. Facade giải quyết câu hỏi <b>"gọi service theo kiểu static mà vẫn dùng object trong container"</b>.',
+ '<b>Class alias (AliasLoader):</b> chỉ là <b>tên ngắn cho một class</b>, không có logic. Bootstrapper <code>RegisterFacades</code> đăng ký <code>AliasLoader</code> với mảng <code>config(\'app.aliases\')</code> (ví dụ <code>\'Cache\' => Illuminate\\Support\\Facades\\Cache::class</code>). Khi code dùng <code>\\Cache</code>, autoloader gọi <code>class_alias()</code> để nối tên ngắn với class đầy đủ. Nhờ vậy viết <code>\\Cache::get()</code> trong Blade hay code cũ mà không cần <code>use</code>.',
+ '<b>Container alias (<code>registerCoreContainerAliases()</code>):</b> nhiều tên cho <b>cùng một binding</b> trong container, ví dụ <code>\'cache\'</code>, <code>CacheManager::class</code>, <code>Factory::class</code> (contract) đều trỏ về một object. Nhờ vậy <code>app(\'cache\')</code>, type-hint <code>CacheManager</code> hay type-hint contract đều nhận cùng một instance.',
+ '<b>Cách ba thứ nối với nhau:</b> <code>\\Cache::get(\'k\')</code> → class alias đổi <code>Cache</code> thành <code>Illuminate\\Support\\Facades\\Cache</code> → Facade gọi <code>getFacadeAccessor()</code> trả về <code>\'cache\'</code> → container resolve <code>\'cache\'</code> (cùng object với type-hint <code>CacheManager</code> nhờ container alias) → gọi <code>get(\'k\')</code>.',
+ '<b>Câu trả lời khi phỏng vấn:</b> "Facade là class proxy tĩnh, chuyển lời gọi tới object thật trong container. Alias chỉ là tên khác. Class alias cho phép viết <code>Cache</code> thay vì tên đầy đủ của class Facade, còn container alias cho nhiều key và type-hint trỏ về cùng một binding. Bỏ alias thì Facade vẫn chạy nếu <code>use</code> đầy đủ; bỏ Facade thì alias chẳng còn gì để trỏ tới."',
+ '<b>Lưu ý Laravel 11+:</b> <code>config/app.php</code> không còn liệt kê aliases; mặc định lấy từ <code>Facade::defaultAliases()</code>. Muốn thêm alias thì khai báo lại khoá <code>aliases</code> trong config. Package đăng ký alias qua <code>extra.laravel.aliases</code> trong <code>composer.json</code>.'],
+`// Illuminate\\Support\\Facades\\Facade — Bước 1: __callStatic bắt lời gọi
+public static function __callStatic($method, $args)
+{
+    $instance = static::getFacadeRoot();   // static:: → gọi đúng lớp con (Cache, DB…)
+
+    if (! $instance) {
+        throw new RuntimeException('A facade root has not been set.');
+    }
+
+    return $instance->$method(...$args);
+}
+
+// Bước 2 + 3: lấy key rồi resolve từ container
+public static function getFacadeRoot()
+{
+    return static::resolveFacadeInstance(static::getFacadeAccessor());
+}
+
+// ---------- Tự tạo Facade cho SMS để fake được khi test ----------
+// AppServiceProvider::register()
+$this->app->singleton('sms', fn () => new TwilioSmsSender(config('services.twilio')));
+
+class Sms extends Facade
+{
+    protected static function getFacadeAccessor() { return 'sms'; }
+
+    public static function fake(): SmsFake
+    {
+        static::swap($fake = new SmsFake());   // thay object trong container
+        return $fake;
+    }
+}
+
+// Code: Sms::send($phone, 'Mã OTP: 123456');
+// Test: Sms::fake();  ... ; không có SMS thật nào được gửi
+
+// 1) Class alias — config/app.php (hoặc Facade::defaultAliases())
+'aliases' => [
+    'Cache' => Illuminate\\Support\\Facades\\Cache::class,
+],
+// AliasLoader: khi gặp \\Cache → class_alias(Facades\\Cache::class, 'Cache')
+
+// 2) Facade — Illuminate\\Support\\Facades\\Cache
+class Cache extends Facade
+{
+    protected static function getFacadeAccessor()
+    {
+        return 'cache';                 // key trong container
+    }
+}
+// Facade::__callStatic($method, $args):
+//   static::resolveFacadeInstance('cache')->$method(...$args);
+
+// 3) Container alias — Application::registerCoreContainerAliases()
+'cache' => [
+    \\Illuminate\\Cache\\CacheManager::class,
+    \\Illuminate\\Contracts\\Cache\\Factory::class,
+],
+
+// Cả ba cách dưới đều tới CÙNG một CacheManager:
+\\Cache::get('k');                       // class alias → Facade → container
+app('cache')->get('k');                 // key trong container
+app(CacheManager::class)->get('k');     // container alias`],
 ['fw',1,'Middleware là gì? Cho ví dụ bạn từng viết.',[
  'Lớp lọc request/response theo mô hình pipeline.',
  'Ví dụ: kiểm tra quyền admin, set locale theo header, ghi log request, giới hạn tần suất, kiểm tra chữ ký webhook.',
- 'Phân biệt global, group (web/api) và route middleware; before vs after middleware.']],
+ 'Phân biệt global, group (web/api) và route middleware; before vs after middleware.',
+ '<b>Câu trả lời mẫu (khoảng 1 phút):</b> "Middleware là một lớp lọc nằm giữa request và controller. Request đi qua lần lượt từng middleware, giống như các lớp vỏ hành. Mỗi lớp có thể chặn request lại, ví dụ chưa đăng nhập thì redirect, hoặc cho đi tiếp bằng <code>$next($request)</code>. Nó cũng có thể sửa response sau khi controller chạy xong. Có 3 cách gắn middleware. <b>Global</b> chạy cho mọi request, ví dụ trim string hay chế độ maintenance. <b>Group</b> là một nhóm middleware đặt tên, như <code>web</code> có session, CSRF và cookie, còn <code>api</code> có throttle. <b>Route middleware</b> thì gắn riêng cho từng route, như <code>auth</code> hay <code>can</code>. Middleware có thể nhận tham số, ví dụ <code>role:admin,editor</code>. Còn <b>terminable middleware</b> có thêm hàm <code>terminate()</code>, chạy <i>sau khi</i> response đã gửi về cho client. Hàm này hợp cho việc ghi log hay đo thời gian mà không làm user phải chờ."',
+ '<b>1. Cấu trúc cơ bản:</b> method <code>handle(Request $request, Closure $next)</code>. Chặn thì không gọi <code>$next</code> (ví dụ <code>abort(403)</code>). <b>Điểm hay bị hỏi:</b> code <b>trước</b> <code>$next()</code> chạy trước controller ("before middleware"), code <b>sau</b> <code>$next()</code> chạy sau controller và có thể sửa response ("after middleware").',
+ '<b>2. Global, group và route:</b> Laravel 7–9 đăng ký trong <code>app/Http/Kernel.php</code> (<code>$middleware</code>, <code>$middlewareGroups</code>, <code>$routeMiddleware</code>; Laravel 10 đổi tên thành <code>$middlewareAliases</code>). Laravel 11+ không còn <code>Kernel.php</code>, mọi thứ chuyển sang <code>bootstrap/app.php</code> qua <code>withMiddleware()</code>. Nên nhắc điểm này khi phỏng vấn để cho thấy bạn có theo dõi các thay đổi của Laravel, dù dự án cũ chủ yếu dùng 7–9.',
+ '<b>Gắn vào route:</b> <code>Route::middleware([...])-&gt;group(...)</code>, bỏ bớt bằng <code>-&gt;withoutMiddleware(\'active\')</code>. Trong constructor của controller còn có <code>$this-&gt;middleware(\'auth\')-&gt;only(\'store\')</code>; cách này vẫn chạy ở L7–10, nhưng từ L11 controller phải implement interface <code>HasMiddleware</code> (method static <code>middleware()</code>).',
+ '<b>3. Middleware có tham số:</b> khai báo thêm tham số sau <code>$next</code> (ví dụ <code>string ...$roles</code>). Tham số được tách bằng dấu <code>:</code> (sau tên middleware) và <code>,</code> (giữa các giá trị): <code>role:admin,editor</code>. Ví dụ có sẵn mà ai cũng biết là <code>throttle:60,1</code> và <code>can:update,post</code>.',
+ '<b>4. Terminable middleware:</b> thêm method <code>terminate(Request $request, Response $response)</code>, chạy sau khi response đã gửi. <b>Hai lưu ý:</b> (1) "chạy sau khi gửi response" chỉ đúng khi server dùng <b>PHP-FPM</b> (Nginx + PHP-FPM, nhờ <code>fastcgi_finish_request</code>); ở môi trường khác, <code>terminate()</code> vẫn được gọi nhưng user vẫn phải chờ nó chạy xong. (2) Mặc định Laravel tạo <b>một object mới</b> để gọi <code>terminate()</code>; nếu gán <code>$this-&gt;startTime</code> trong <code>handle()</code> rồi đọc lại trong <code>terminate()</code> thì giá trị sẽ mất. Muốn dùng chung một object thì đăng ký middleware là <b>singleton</b> trong service provider.',
+ '<b>terminate() khác Queue thế nào:</b> <code>terminate()</code> hợp với việc nhẹ, nhanh, không cần retry, như ghi log hay đo thời gian. <b>Queue job</b> dành cho việc nặng hoặc cần đảm bảo chạy được, như gửi mail hay gọi API bên ngoài; job có retry và chạy ở worker riêng. Ngoài ra còn <code>dispatch(...)-&gt;afterResponse()</code> (có từ Laravel 8), cũng chạy sau khi gửi response nhưng không cần viết middleware.',
+ '<b>Nói trong phỏng vấn khi chưa dùng thực tế:</b> không nên giả vờ đã dùng. Có thể nói: "Terminable middleware là middleware có thêm hàm <code>terminate()</code>, chạy sau khi response đã gửi cho client, nên hợp với việc ghi log hoặc đo thời gian xử lý mà không làm chậm response. Thực tế em chưa cần dùng nó trong dự án. Với việc nặng hơn em thường đẩy vào queue, vì queue có retry và không phụ thuộc vào PHP-FPM." Câu trả lời này cho thấy bạn hiểu khái niệm, thành thật, và biết khi nào nên chọn công cụ khác.',
+ '<b>Câu hỏi có thể bị hỏi tiếp — thứ tự chạy middleware?</b> Global chạy trước, rồi đến group và route. Nếu cần ép thứ tự thì dùng <code>$middlewarePriority</code> (L7–10) hoặc <code>$middleware-&gt;priority([...])</code> (L11) (xem thẻ "4 cấu hình middleware").',
+ '<b>Câu hỏi có thể bị hỏi tiếp — middleware khác Form Request / Policy thế nào?</b> Middleware lọc ở mức route/request chung, như đăng nhập, khoá tài khoản hay locale. Validate dữ liệu thì dùng Form Request, và phân quyền trên một model cụ thể thì dùng Policy. Đây là chỗ tốt để kể kinh nghiệm thật: tách validation ra Form Request và check ownership trong controller/service; quyền chung theo role đặt ở middleware, còn quyền trên một bản ghi cụ thể đặt ở Policy/service.',
+ '<b>Câu hỏi có thể bị hỏi tiếp — ví dụ thực tế bạn từng viết?</b> Nên chuẩn bị sẵn 1–2 cái, như set locale từ header, check tài khoản active, hoặc log API request.'],
+`// ===== 1. Cấu trúc cơ bản =====
+class EnsureUserIsActive
+{
+    public function handle(Request $request, Closure $next)
+    {
+        if (! $request->user()?->is_active) {
+            abort(403, 'Tài khoản bị khoá');   // chặn: không gọi $next
+        }
+
+        $response = $next($request);          // trước dòng này: "before middleware"
+
+        $response->headers->set('X-App', 'demo'); // sau dòng này: "after middleware"
+        return $response;
+    }
+}
+
+// ===== 2. Global, group và route =====
+// Laravel 7–9: app/Http/Kernel.php
+protected $middleware = [                    // global
+    \\App\\Http\\Middleware\\TrimStrings::class,
+];
+protected $middlewareGroups = [              // group
+    'web' => [ /* session, CSRF, cookies... */ ],
+    'api' => [ 'throttle:api', /* ... */ ],
+];
+protected $routeMiddleware = [               // alias cho route (L10 đổi tên thành $middlewareAliases)
+    'active' => \\App\\Http\\Middleware\\EnsureUserIsActive::class,
+];
+
+// Laravel 11+: bootstrap/app.php
+->withMiddleware(function (Middleware $middleware) {
+    $middleware->append(LogRequest::class);              // global
+    $middleware->web(append: [SetLocale::class]);         // thêm vào group web
+    $middleware->alias(['active' => EnsureUserIsActive::class]);
+})
+
+// Gắn vào route
+Route::middleware(['auth', 'active'])->group(function () {
+    Route::get('/dashboard', DashboardController::class);
+});
+Route::get('/report', ReportController::class)->withoutMiddleware('active');
+
+// Controller: L7–10
+public function __construct() { $this->middleware('auth')->only('store'); }
+// Controller: L11+
+class PostController implements HasMiddleware {
+    public static function middleware(): array {
+        return [new Middleware('auth', only: ['store'])];
+    }
+}
+
+// ===== 3. Middleware có tham số =====
+public function handle(Request $request, Closure $next, string ...$roles)
+{
+    if (! in_array($request->user()->role, $roles)) {
+        abort(403);
+    }
+    return $next($request);
+}
+Route::get('/admin', ...)->middleware('role:admin,editor');
+// Có sẵn: throttle:60,1   can:update,post
+
+// ===== 4. Terminable middleware =====
+class LogResponseTime
+{
+    public function handle(Request $request, Closure $next)
+    {
+        return $next($request);
+    }
+
+    public function terminate(Request $request, Response $response): void
+    {
+        Log::info('Took', ['ms' => (microtime(true) - LARAVEL_START) * 1000]);
+    }
+}
+// Muốn handle() và terminate() dùng chung một object (chia sẻ property):
+$this->app->singleton(LogApiRequest::class);
+
+// Việc chạy sau response mà không cần middleware (Laravel 8+):
+SendWelcomeEmail::dispatch($user)->afterResponse();`],
 ['fw',2,'N+1 query là gì và xử lý ra sao trong Eloquent?',[
  'Lặp danh sách N bản ghi rồi truy cập quan hệ → 1 + N truy vấn.',
  'Eager load: <code>with()</code>, <code>load()</code>, <code>withCount()</code>, chỉ chọn cột cần.',
@@ -481,7 +793,27 @@ require __DIR__.'/../vendor/autoload.php';
 ['fw',1,'Event/Listener và Model Observer dùng khi nào?',[
  'Event/Listener tách tác vụ phụ khỏi luồng chính: <code>OrderPlaced</code> → gửi mail, trừ kho, ghi điểm.',
  'Listener có thể <code>ShouldQueue</code> để chạy nền.',
- 'Observer gắn với vòng đời model (creating, updated, deleted); cẩn thận vì ẩn logic và không chạy với query builder update hàng loạt.']],
+ 'Observer gắn với vòng đời model (creating, updated, deleted); cẩn thận vì ẩn logic và không chạy với query builder update hàng loạt.',
+ '<b>Listener được đăng ký bằng cách nào:</b> (1) <b>event discovery</b>: Laravel quét thư mục <code>app/Listeners</code>, đọc type-hint event trong <code>handle()</code> để tự nối; từ Laravel 11 bật mặc định. (2) <b>Khai báo tay</b>: mảng <code>$listen</code> trong <code>EventServiceProvider</code> (cách cũ đến Laravel 10) hoặc <code>Event::listen()</code> trong <code>boot()</code>. (3) <b>Listener của package</b>: package tự đăng ký trong provider của nó.',
+ '<b>Bẫy hay gặp khi nâng cấp từ Laravel 10:</b> nếu dự án nâng cấp vẫn giữ <code>$listen</code> trong <code>EventServiceProvider</code> cũ, <b>và</b> bật event discovery, thì một listener có thể <b>được đăng ký hai lần</b>: một lần do khai báo tay, một lần do tự phát hiện. Kết quả là gửi hai email hoá đơn, trừ kho hai lần…',
+ '<b>Cách kiểm tra:</b> chạy <code>php artisan event:list</code>. Nếu thấy một listener xuất hiện hai lần dưới cùng một event thì chọn <b>một</b> cách: hoặc xoá khai báo tay, hoặc tắt discovery.',
+ '<b>Liên hệ:</b> lỗi chạy hai lần kiểu này còn là lý do listener làm việc quan trọng (trừ kho, trừ tiền) nên được viết <b>idempotent</b>: kiểm tra đã xử lý chưa trước khi làm.'],
+`// Laravel 10 — EventServiceProvider cũ còn sót lại sau khi nâng cấp
+protected $listen = [
+    OrderPlaced::class => [SendInvoiceEmail::class],   // khai báo tay
+];
+
+// app/Listeners/SendInvoiceEmail.php — discovery cũng tự tìm thấy
+public function handle(OrderPlaced $event) { ... }   // type-hint OrderPlaced
+
+// → SendInvoiceEmail chạy 2 lần cho mỗi OrderPlaced: 2 email hoá đơn!
+
+// Kiểm tra:
+// $ php artisan event:list
+//   App\\Events\\OrderPlaced
+//     ⇂ App\\Listeners\\SendInvoiceEmail
+//     ⇂ App\\Listeners\\SendInvoiceEmail     ← trùng
+// Cách sửa: chọn MỘT cách — xoá $listen, hoặc tắt discovery.`],
 ['fw',2,'Bạn quản lý migration ở production như thế nào?',[
  'Migration phải tương thích ngược để deploy không downtime: thêm cột nullable trước, backfill, rồi mới ràng buộc.',
  'Không sửa migration đã chạy; tạo migration mới.',
@@ -558,7 +890,7 @@ $request->only(['name', 'email']);
 $request->is('admin/*');         // URL có khớp mẫu không?`],
 ['fw',3,'Trong $kernel->handle($request), mảng protected $bootstrappers gồm những gì? Mỗi bootstrapper làm gì và vì sao thứ tự lại như vậy?',[
  '<b>Tóm tắt:</b> <code>handle()</code> gọi <code>sendRequestThroughRouter()</code>. Hàm này đặt Request vào container, rồi gọi <code>$this->bootstrap()</code>, sau đó mới cho Request đi qua middleware tới router. <code>bootstrap()</code> chạy lần lượt <b>6 bootstrapper</b> trong <code>protected $bootstrappers</code> của HTTP Kernel. Đây là bước "dựng" ứng dụng: nạp .env, nạp config, gắn xử lý lỗi, gắn Facade, register và boot các Service Provider.',
- '<b>Chỉ chạy một lần:</b> <code>bootstrap()</code> kiểm tra <code>$app->hasBeenBootstrapped()</code>. Với PHP-FPM, mỗi request là một tiến trình mới nên lần nào cũng chạy. Với Octane, ứng dụng đã được dựng sẵn trong worker nên không chạy lại cho từng request.',
+ '<b>Chỉ chạy một lần:</b> <code>bootstrap()</code> kiểm tra <code>$app->hasBeenBootstrapped()</code>. Với PHP-FPM, worker được dùng lại nhưng bộ nhớ bị dọn sạch sau mỗi request, nên request nào cũng dựng app từ đầu và lần nào cũng chạy. Với Octane, ứng dụng đã được dựng sẵn trong worker nên không chạy lại cho từng request.',
  '<b>1. LoadEnvironmentVariables</b> — đọc file <code>.env</code> bằng thư viện Dotenv (<code>safeLoad()</code>, không có file thì không lỗi). Nếu có <code>APP_ENV</code> thì ưu tiên file <code>.env.{APP_ENV}</code> (ví dụ <code>.env.testing</code>). <b>Bỏ qua hoàn toàn</b> nếu config đã cache (<code>configurationIsCached()</code>). Đó là lý do sau khi <code>php artisan config:cache</code>, gọi <code>env()</code> ngoài thư mục config sẽ trả về <code>null</code>.',
  '<b>2. LoadConfiguration</b> — nếu có <code>bootstrap/cache/config.php</code> thì <code>require</code> một file duy nhất; nếu không thì đọc từng file trong <code>config/</code>. Kết quả được đặt vào container dưới tên <code>config</code> (một <code>Repository</code>). Sau đó xác định môi trường từ <code>app.env</code>, gọi <code>date_default_timezone_set(app.timezone)</code> và <code>mb_internal_encoding(\'UTF-8\')</code>.',
  '<b>3. HandleExceptions</b> — bật <code>error_reporting(-1)</code>, đăng ký <code>set_error_handler</code> (đổi warning/notice thành <code>ErrorException</code>), <code>set_exception_handler</code> và <code>register_shutdown_function</code> (bắt fatal error). Tắt <code>display_errors</code> nếu không phải môi trường testing, để lỗi do Laravel hiển thị (trang debug hoặc trang 500) thay vì PHP in thẳng ra. Nó cũng giữ sẵn 32KB bộ nhớ dự phòng để vẫn xử lý được lỗi hết bộ nhớ.',
@@ -637,7 +969,7 @@ public function bootstrapWith(array $bootstrappers)
  '<b>Laravel 10:</b> vẫn dùng <code>app/Http/Kernel.php</code>, nhưng <code>$routeMiddleware</code> được đổi tên thành <b><code>$middlewareAliases</code></b> cho đúng nghĩa (tên cũ vẫn chạy, đã đánh dấu deprecated).',
  '<b>Laravel 11, 12, 13:</b> skeleton gọn lại, <b>không còn</b> <code>app/Http/Kernel.php</code> và <code>RouteServiceProvider</code>. Danh sách mặc định nằm trong framework (<code>Illuminate\\Foundation\\Configuration\\Middleware</code>); bạn chỉ khai báo phần thay đổi trong <code>bootstrap/app.php</code> qua <code>->withMiddleware(function (Middleware $middleware) {...})</code>: <code>append()</code>/<code>prepend()</code> cho global, <code>web(append: ...)</code>/<code>api(...)</code>/<code>group()</code> cho nhóm, <code>alias()</code> cho alias, <code>priority()</code> hoặc <code>appendToPriorityList()</code>/<code>prependToPriorityList()</code> cho thứ tự. <code>->withRouting(web: ..., api: ...)</code> thay cho RouteServiceProvider. File <code>routes/api.php</code> mặc định không có, tạo bằng <code>php artisan install:api</code>.',
  '<b>Đổi tên lớp CSRF theo phiên bản:</b> ≤10 là <code>App\\Http\\Middleware\\VerifyCsrfToken</code> (nằm trong app); Laravel 11 dùng <code>ValidateCsrfToken</code> của framework, chỉnh ngoại lệ bằng <code>$middleware->validateCsrfTokens(except: [...])</code>; Laravel 13 (bản trong project mẫu) dùng <code>PreventRequestForgery</code> trong nhóm <code>web</code>, hai tên cũ vẫn còn và kế thừa nó.',
- '<b>Nâng cấp từ 10 lên 11+:</b> không bắt buộc chuyển cấu trúc. Laravel vẫn chạy được với <code>app/Http/Kernel.php</code> cũ, nên khi gặp dự án cũ cần xem dự án đang dùng kiểu nào trước khi thêm middleware.',
+ '<b>Nâng cấp từ 10 lên 11+</b> (xem thêm thẻ "Nâng cấp từ Laravel 10 lên 11+" để có checklist đầy đủ): không bắt buộc chuyển cấu trúc. Laravel vẫn chạy được với <code>app/Http/Kernel.php</code> cũ, nên khi gặp dự án cũ cần xem dự án đang dùng kiểu nào trước khi thêm middleware.',
  '<b>Gợi ý cách nói:</b> "Global chạy cho mọi request; group gom middleware cho cả nhóm route như web, api; alias là tên ngắn để gắn riêng từng route như auth, throttle; priority không chạy gì, chỉ sắp lại thứ tự middleware của route, ví dụ session trước auth. Thứ tự là global, rồi route middleware đã sắp theo priority, controller, rồi response đi ngược ra. Laravel 10 trở về trước khai báo trong <code>app/Http/Kernel.php</code>, từ Laravel 11 khai báo trong <code>bootstrap/app.php</code> bằng <code>withMiddleware()</code>."'],
 `// ===== Laravel ≤ 10: app/Http/Kernel.php =====
 class Kernel extends HttpKernel
@@ -926,6 +1258,326 @@ app(\\Illuminate\\Contracts\\Http\\Kernel::class)
     ->whenRequestLifecycleIsLongerThan(2000, function ($startedAt, $request, $response) {
         Log::warning('Request chậm', ['url' => $request->fullUrl()]);   // > 2 giây
     });`],
+['fw',2,'"Khoá an toàn" trong boot() của Service Provider: Model::shouldBeStrict() và DB::prohibitDestructiveCommands() làm gì? Bật trên dự án cũ thế nào?',[
+ '<b>Ý chính:</b> đây là một cách dùng <code>boot()</code> rất đáng làm: bật "strict mode" của Eloquent trong <code>AppServiceProvider::boot()</code> để lỗi dễ bỏ sót (N+1, dữ liệu bị bỏ qua âm thầm, đọc nhầm cột) <b>nổ ra ngay khi phát triển</b>, thay vì lặng lẽ chạy sai trên production.',
+ '<b>Vì sao đặt ở <code>boot()</code>:</b> <code>boot()</code> chạy ở đầu mỗi request (và mỗi lệnh artisan, test), sau khi mọi provider đã register, trước khi request vào router. Cấu hình ở đây áp dụng cho toàn bộ model của ứng dụng.',
+ '<b><code>preventLazyLoading()</code></b> — ném <code>LazyLoadingViolationException</code> khi một relation bị lazy load, tức là dấu hiệu N+1. Chỉ áp dụng cho model được lấy ra cùng nhiều model khác (trong collection), nên <code>User::find(1)-&gt;posts</code> vẫn chạy bình thường.',
+ '<b><code>preventSilentlyDiscardingAttributes()</code></b> — ném <code>MassAssignmentException</code> khi <code>fill()</code>/<code>create()</code> nhận thuộc tính không có trong <code>$fillable</code>, thay vì lặng lẽ bỏ qua. Bắt được lỗi gõ sai tên cột hoặc quên thêm vào <code>$fillable</code>.',
+ '<b><code>preventAccessingMissingAttributes()</code></b> — ném <code>MissingAttributeException</code> khi đọc thuộc tính không được lấy ra, ví dụ đọc <code>$user-&gt;email</code> sau <code>User::select(\'id\', \'name\')</code>, hoặc gõ sai tên thuộc tính. Không bật thì kết quả chỉ là <code>null</code> và dễ bị hiểu sai.',
+ '<b><code>shouldBeStrict()</code></b> bật cả ba cùng lúc. Thường truyền <code>! $this-&gt;app-&gt;isProduction()</code> để chỉ ném exception ở local và test; trên production thì không làm sập trang của người dùng, mà ghi log bằng <code>Model::handleLazyLoadingViolationUsing()</code> (và các handler tương tự cho hai loại còn lại).',
+ '<b>Khi bật trên dự án cũ:</b> đừng bật cả ba cùng lúc trên dự án đang chạy. Rất nhiều chỗ sẽ lỗi cùng lúc, test đỏ hàng loạt. Nên đi từng bước:',
+ '<b>Bước 1 — bật <code>preventLazyLoading</code> trước</b>, chỉ ở local. Chạy qua các màn hình chính, sửa từng chỗ bằng <code>with()</code>. Đây là bước mang lại giá trị lớn nhất, vì N+1 thường là nguyên nhân số một làm app Laravel chậm.',
+ '<b>Bước 2 — bật <code>preventSilentlyDiscardingAttributes</code>.</b> Tìm và thay mọi <code>$request-&gt;all()</code> khi create/update bằng <code>validated()</code>.',
+ '<b>Bước 3 — bật <code>preventAccessingMissingAttributes</code> sau cùng.</b> Cái này hay vướng ở các chỗ <code>select()</code> một phần cột.',
+ '<b>Bước 4 —</b> khi đã sạch lỗi thì gộp lại thành <code>shouldBeStrict()</code> và thêm handler ghi log cho production.',
+ '<b>Lưu ý:</b> một số package bên thứ ba có thể tự lazy load bên trong. Gặp trường hợp đó thì eager load giúp nó từ phía bạn, hoặc báo issue cho package.',
+ '<b>Khoá thứ hai — chặn lệnh phá database trên production:</b> <code>DB::prohibitDestructiveCommands($this-&gt;app-&gt;isProduction())</code>. Lệnh này chặn <code>db:wipe</code>, <code>migrate:fresh</code>, <code>migrate:refresh</code>, <code>migrate:reset</code>; các bản mới hơn còn chặn cả <code>migrate:rollback</code> (<code>RollbackCommand</code>). Chạy nhầm trên server thật thì artisan báo lỗi và dừng, không xoá gì. Ai từng gõ nhầm <code>migrate:fresh</code> trên server thật sẽ hiểu dòng này đáng giá thế nào: đây là <b>khoá để phòng chính bản thân mình</b>.',
+ '<b>Có thể chặn từng lệnh riêng:</b> các lệnh này dùng trait <code>Prohibitable</code>, nên chặn được từng cái, ví dụ <code>FreshCommand::prohibit($this-&gt;app-&gt;isProduction())</code>.',
+ '<b>Chú ý chiều điều kiện ngược nhau:</b> strict mode truyền <code>! isProduction()</code> (chỉ "khó tính" ở local/test, để lộ lỗi sớm), còn <code>prohibitDestructiveCommands</code> truyền <code>isProduction()</code> (chỉ khoá trên production, ở local vẫn <code>migrate:fresh</code> thoải mái).',
+ '<b>Câu trả lời khi phỏng vấn:</b> "Trong <code>AppServiceProvider::boot()</code> tôi đặt hai loại khoá an toàn. Thứ nhất, <code>Model::shouldBeStrict(! app()-&gt;isProduction())</code>: ở local, lazy loading (N+1), gán thuộc tính ngoài <code>$fillable</code> và đọc thuộc tính chưa được select đều ném exception, nên lỗi lộ ra ngay khi dev; trên production thì chỉ ghi log. Với dự án cũ, tôi bật lần lượt từng cái, bắt đầu từ <code>preventLazyLoading</code>. Thứ hai, <code>DB::prohibitDestructiveCommands(app()-&gt;isProduction())</code> để không ai, kể cả tôi, lỡ chạy <code>migrate:fresh</code> hay <code>db:wipe</code> trên production."'],
+`// app/Providers/AppServiceProvider.php
+use Illuminate\\Database\\Eloquent\\Model;
+use Illuminate\\Support\\Facades\\DB;
+use Illuminate\\Support\\Facades\\Log;
+
+public function boot(): void
+{
+    // Khoá 1 — dự án mới: bật cả 3, chỉ ném exception khi KHÔNG phải production
+    Model::shouldBeStrict(! $this->app->isProduction());
+
+    // Khoá 2 — CHỈ trên production: chặn db:wipe, migrate:fresh/refresh/reset (bản mới: cả rollback)
+    DB::prohibitDestructiveCommands($this->app->isProduction());
+    // Hoặc chặn từng lệnh: \\Illuminate\\Database\\Console\\Migrations\\FreshCommand::prohibit(...);
+
+    // Dự án cũ: bật lần lượt từng cái
+    // Model::preventLazyLoading(! $this->app->isProduction());               // bước 1
+    // Model::preventSilentlyDiscardingAttributes(! $this->app->isProduction()); // bước 2
+    // Model::preventAccessingMissingAttributes(! $this->app->isProduction());   // bước 3
+
+    // Production: không ném exception, chỉ ghi log để theo dõi
+    if ($this->app->isProduction()) {
+        Model::handleLazyLoadingViolationUsing(function ($model, $relation) {
+            Log::warning('Lazy loading '.get_class($model).'::'.$relation);
+        });
+    }
+}
+
+// Ví dụ lỗi bị bắt ở local:
+foreach (Post::all() as $post) {
+    $post->author->name;        // LazyLoadingViolationException → sửa: Post::with('author')
+}
+User::create($request->all());  // MassAssignmentException nếu có field ngoài $fillable → dùng validated()
+$u = User::select('id', 'name')->first();
+$u->email;                      // MissingAttributeException (không bật thì ra null)
+
+// Trên production:
+// $ php artisan migrate:fresh
+//   WARN  This command is prohibited from running in this environment.`],
+['fw',2,'bind, singleton, scoped, instance khác nhau thế nào? Singleton sống bao lâu trên PHP-FPM, queue worker và Octane?',[
+ '<b>Ý chính:</b> cả bốn cách đều là <b>ghi công thức vào container</b>. Chúng chỉ khác nhau ở hai điểm: <b>tạo object khi nào</b> và <b>dùng lại object hay tạo mới</b>.',
+ '<b><code>bind</code></b> — tạo object mỗi lần có người xin; mỗi lần resolve nhận <b>object mới</b>; object hết khi không còn ai dùng.',
+ '<b><code>singleton</code></b> — tạo ở lần xin đầu tiên; mỗi lần resolve nhận <b>cùng một object</b>; sống suốt vòng đời <b>process</b>.',
+ '<b><code>scoped</code></b> — tạo ở lần xin đầu tiên trong scope; nhận cùng một object <b>trong một request/job</b>; bị xoá khi bắt đầu request/job mới.',
+ '<b><code>instance</code></b> — <b>bạn tự tạo sẵn</b> object từ trước rồi đưa vào; mỗi lần resolve nhận đúng object đó; sống suốt vòng đời process.',
+ '<b>Process khác request thế nào:</b> <b>process</b> là một chương trình PHP đang chạy trên server, có vùng RAM riêng; ví dụ PHP-FPM thường mở sẵn 10–50 process (worker) và để chúng chờ việc. <b>Request</b> là một lần client gọi lên server, ví dụ một lần <code>POST /api/orders</code>. Một process xử lý <b>nhiều request, lần lượt từng cái một</b>.',
+ '<b>Hình dung:</b> process là <b>nhân viên quầy</b>, request là <b>khách hàng</b>. Một nhân viên phục vụ hết khách này đến khách khác. Điểm quan trọng là <b>sau mỗi khách, bàn có được dọn sạch không</b>.',
+ '<b>Sửa một hiểu lầm hay gặp:</b> "PHP-FPM mỗi request là một process mới" là <b>chưa chính xác</b>. Thực tế PHP-FPM <b>dùng lại</b> process, nhưng <b>dọn sạch bộ nhớ</b> sau mỗi request. Kết quả cuối cùng giống nhau, nhưng giải thích đúng là như vậy.',
+ '<b>PHP-FPM</b> (cách chạy phổ biến): sau mỗi request, PHP <b>xoá sạch</b> mọi object và biến static; request sau dựng lại app từ đầu → <code>singleton</code> chỉ sống trong 1 request, nên an toàn.',
+ '<b>Queue worker</b> (<code>php artisan queue:work</code>): <b>không xoá</b>; process chạy liên tục, xử lý hết job này đến job khác → <code>singleton</code> sống qua <b>nhiều job</b>.',
+ '<b>Laravel Octane</b>: <b>không xoá</b>; app được boot một lần, dùng lại cho mọi request → <code>singleton</code> sống qua <b>nhiều request của nhiều user khác nhau</b>.',
+ '<b>Bẫy từ đó mà ra:</b> singleton giữ dữ liệu của request/user (user hiện tại, tenant, giỏ hàng, <code>Request</code> inject vào constructor) chạy đúng trên PHP-FPM, nhưng trên queue worker hoặc Octane thì job/request sau <b>đọc nhầm dữ liệu của job/request trước</b>, thậm chí của user khác. Service có trạng thái theo request thì dùng <code>scoped</code> (Laravel tự xoá ở đầu mỗi request Octane và mỗi job), còn <code>singleton</code> chỉ cho thứ không có trạng thái theo người dùng (client API, cấu hình).',
+ '<b>Câu trả lời khi phỏng vấn:</b> "Cả bốn đều đăng ký cách tạo object vào container, khác nhau ở thời điểm tạo và có dùng lại không: <code>bind</code> mỗi lần một object mới; <code>singleton</code> một object cho cả process; <code>scoped</code> một object cho mỗi request hoặc job; <code>instance</code> là object tôi tự tạo sẵn. Trên PHP-FPM bộ nhớ được dọn sau mỗi request nên singleton coi như sống một request; nhưng trên queue worker và Octane process sống lâu, singleton sống qua nhiều job, nhiều request. Vì vậy service giữ dữ liệu theo request thì tôi dùng <code>scoped</code>."'],
+`// Kiểm chứng nhanh
+app()->bind(A::class);        app(A::class) === app(A::class);   // false — mỗi lần object mới
+app()->singleton(B::class);   app(B::class) === app(B::class);   // true  — cùng một object
+app()->scoped(C::class);      app(C::class) === app(C::class);   // true  — trong cùng request/job
+$d = new D();
+app()->instance(D::class, $d);  app(D::class) === $d;           // true  — đúng object bạn đưa vào
+
+// ❌ Bẫy trên queue worker / Octane: singleton giữ user của request trước
+app()->singleton(CartService::class, fn ($app) =>
+    new CartService($app['request']->user())   // user của request ĐẦU TIÊN bị giữ mãi
+);
+
+// ✅ Dữ liệu theo request → scoped (Laravel tự xoá đầu mỗi request Octane / mỗi job)
+app()->scoped(CartService::class, fn ($app) =>
+    new CartService($app['request']->user())
+);
+
+// ✅ singleton chỉ cho thứ không có trạng thái theo người dùng
+app()->singleton(StripeClient::class, fn () =>
+    new StripeClient(config('services.stripe.secret'))
+);`],
+['fw',2,'Contract và implementation trong Laravel là gì? Bind interface với implementation thế nào? Khi nào dùng Contract thay vì Facade?',[
+ '<b>Contract</b> là các <b>interface</b> định nghĩa những gì một service phải làm; <b>implementation</b> là class cụ thể thực thi interface đó. Laravel có sẵn bộ contract trong namespace <code>Illuminate\\Contracts</code> (ví dụ <code>Cache\\Repository</code>, <code>Mail\\Mailer</code>, <code>Queue\\Queue</code>), và bạn cũng tự viết contract cho nghiệp vụ của mình (ví dụ <code>PaymentGateway</code>).',
+ '<b>Vì sao phải bind:</b> interface không khởi tạo được, nên container không tự biết tạo object nào. Ta bind interface với implementation trong Service Provider bằng <code>bind</code>, <code>singleton</code> hoặc <b>contextual binding</b> (<code>when()-&gt;needs()-&gt;give()</code>: mỗi class nhận một implementation khác nhau).',
+ '<b>Dùng thế nào:</b> type-hint <b>interface</b> trong constructor; container sẽ tự inject implementation tương ứng. Class gọi không hề biết đang dùng VNPay hay Stripe.',
+ '<b>Lợi ích:</b> code ít phụ thuộc vào nhau; đổi implementation dễ (chỉ sửa binding); test có thể thay bằng bản giả bằng <code>$this-&gt;app-&gt;instance(PaymentGateway::class, new FakeGateway())</code>.',
+ '<b>Khi nào dùng Contract thay vì Facade:</b> cả hai đều lấy object từ container và đều test được. Contract (inject qua constructor) làm <b>dependency lộ rõ</b> ngay ở constructor, hợp với domain service, class lớn và đặc biệt là <b>package</b> (không phụ thuộc vào Facade của Laravel). Facade gọn hơn, hợp cho controller, code ngắn. Nếu constructor phải inject quá nhiều contract, đó là dấu hiệu class đang làm quá nhiều việc.',
+ '<b>Câu trả lời mẫu khi phỏng vấn:</b> "Contract trong Laravel là các interface định nghĩa những gì một service phải làm, còn implementation là class cụ thể thực thi interface đó. Vì interface không khởi tạo được, mình bind nó với implementation trong Service Provider bằng <code>bind</code>, <code>singleton</code> hoặc contextual binding. Sau đó mình type-hint interface trong constructor và container sẽ tự inject implementation tương ứng. Lợi ích là code ít phụ thuộc vào nhau, đổi implementation dễ, và test có thể thay bằng fake. Ví dụ ở dự án, mình có interface <code>PaymentGateway</code> với hai implementation VNPay và Stripe. Muốn đổi cổng thanh toán thì chỉ sửa binding."',
+ '<b>Câu hỏi xoáy hay gặp tiếp theo:</b> "Khác nhau giữa <code>bind</code> và <code>singleton</code>?" (xem thẻ "bind, singleton, scoped, instance") và "Khi nào nên dùng Contract thay vì Facade?" (ý ngay phía trên).'],
+`// Contract (interface) — app/Contracts/PaymentGateway.php
+interface PaymentGateway
+{
+    public function charge(int $amount, string $orderId): PaymentResult;
+}
+
+// Hai implementation
+class VnpayGateway implements PaymentGateway { public function charge(...) { ... } }
+class StripeGateway implements PaymentGateway { public function charge(...) { ... } }
+
+// AppServiceProvider::register() — bind interface với implementation
+$this->app->singleton(PaymentGateway::class, StripeGateway::class);
+// Đổi cổng thanh toán: chỉ sửa dòng trên thành VnpayGateway::class
+
+// Contextual binding: mỗi class nhận một implementation khác
+$this->app->when(DomesticCheckout::class)->needs(PaymentGateway::class)->give(VnpayGateway::class);
+$this->app->when(GlobalCheckout::class)->needs(PaymentGateway::class)->give(StripeGateway::class);
+
+// Dùng: type-hint INTERFACE, container tự inject implementation
+class OrderService
+{
+    public function __construct(private PaymentGateway $gateway) {}
+}
+
+// Contract có sẵn của Laravel — thay cho Facade Cache
+use Illuminate\\Contracts\\Cache\\Repository as Cache;
+public function __construct(private Cache $cache) {}
+
+// Test: thay bằng bản giả
+$this->app->instance(PaymentGateway::class, new FakeGateway());`],
+['fw',3,'Nâng cấp từ Laravel 10 lên 11+: event discovery, service provider và middleware được khai báo ở đâu, và cần lưu ý gì để không lỗi?',[
+ '<b>Bối cảnh:</b> Laravel 11 làm gọn skeleton: bỏ <code>app/Http/Kernel.php</code>, <code>RouteServiceProvider</code>, <code>AuthServiceProvider</code>, <code>EventServiceProvider</code>; cấu hình dồn về <code>bootstrap/app.php</code> và <code>bootstrap/providers.php</code>. Dự án nâng cấp <b>không bắt buộc</b> chuyển sang cấu trúc mới (cấu trúc cũ vẫn chạy), nhưng nếu chuyển thì đây là 3 chỗ hay gây lỗi.',
+ '<b>1. Event discovery.</b> Laravel 11 tự phát hiện listener trong <code>app/Listeners</code> dựa vào type-hint event của method <code>handle()</code>. Listener nằm ngoài thư mục mặc định thì khai báo thêm đường dẫn trong <code>-&gt;withEvents(discover: [...])</code> ở <code>bootstrap/app.php</code>. Khi deploy chạy <code>php artisan event:cache</code> để không phải quét thư mục ở mỗi request.',
+ '<b>Lưu ý event:</b> lỗi hay gặp khi nâng cấp là listener <b>chạy hai lần</b>, do vẫn giữ mảng <code>$listen</code> cũ trong khi discovery cũng đăng ký listener đó. Xử lý bằng cách chọn <b>một</b> cách duy nhất, kiểm tra bằng <code>php artisan event:list</code> (xem thêm thẻ Event/Listener).',
+ '<b>Câu trả lời mẫu (event):</b> "Laravel 11 tự phát hiện listener trong <code>app/Listeners</code> dựa vào type-hint của method <code>handle</code>. Lỗi mình hay gặp khi nâng cấp là listener chạy hai lần, do vẫn giữ mảng <code>$listen</code> cũ trong khi discovery cũng đăng ký listener đó. Mình xử lý bằng cách chọn một cách duy nhất. Nếu listener nằm ngoài thư mục mặc định thì khai báo thêm đường dẫn trong <code>withEvents(discover:)</code>. Mình kiểm tra bằng <code>event:list</code>, và khi deploy thì chạy <code>event:cache</code> để không phải quét mỗi request."',
+ '<b>2. Service provider trong <code>bootstrap/providers.php</code>.</b> Từ Laravel 11, provider tự viết được đăng ký trong file này (một mảng trả về), thay vì mảng <code>providers</code> trong <code>config/app.php</code>. Các provider mặc định Route, Auth, Event đã bị gộp: rate limiter, Gate và policy trước đây nằm ở đó phải chuyển sang <code>boot()</code> của <code>AppServiceProvider</code>. Policy đặt đúng quy ước tên (<code>PostPolicy</code> cho <code>Post</code>) thì được tự phát hiện. Package của bên thứ ba vẫn dùng package auto-discovery như trước, không cần khai báo.',
+ '<b>Lưu ý provider:</b> khi nâng cấp, nếu thay <code>config/app.php</code> mới mà <b>quên chuyển provider</b> thì provider không được load. Mọi binding interface sang implementation trong đó sẽ mất, và app báo lỗi <code>Target [...] is not instantiable</code>. Rate limiter, Gate, policy quên chuyển thì <code>throttle:tên</code> báo luật không tồn tại, còn phân quyền chạy sai. Cách kiểm tra: chạy <code>app()-&gt;getLoadedProviders()</code> trong <code>tinker</code>.',
+ '<b>Câu trả lời mẫu (provider):</b> "Từ Laravel 11, provider tự viết được đăng ký trong <code>bootstrap/providers.php</code> thay vì mảng <code>providers</code> của <code>config/app.php</code>. Khi nâng cấp, nếu thay config mới mà quên chuyển provider thì provider không được load. Mọi binding interface sang implementation trong đó sẽ mất, và app báo lỗi \'not instantiable\'. Ngoài ra, các provider mặc định như Route, Auth, Event đã bị gộp, nên rate limiter, Gate và policy trước đây nằm ở đó phải chuyển sang <code>boot()</code> của <code>AppServiceProvider</code>. Mình kiểm tra lại bằng <code>getLoadedProviders()</code> trong tinker, và có test cho các luồng có phân quyền để bắt lỗi policy."',
+ '<b>3. Middleware: trước và sau.</b> Laravel 8/9 (và 10) khai báo trong <code>app/Http/Kernel.php</code> bằng các property <code>$middleware</code> (global), <code>$middlewareGroups</code> (<code>web</code>, <code>api</code>), <code>$routeMiddleware</code> (alias; Laravel 10 đổi tên thành <code>$middlewareAliases</code>). Laravel 11+ khai báo trong <code>bootstrap/app.php</code> qua <code>-&gt;withMiddleware(...)</code>: <code>append()</code> cho global, <code>web(append: ...)</code>/<code>api(prepend: ...)</code> cho group, <code>alias([...])</code> thay cho <code>$routeMiddleware</code>.',
+ '<b>Tuỳ chỉnh middleware có sẵn mà không cần sửa file của nó:</b> ví dụ <code>$middleware-&gt;validateCsrfTokens(except: [\'webhook/*\'])</code>, <code>$middleware-&gt;redirectGuestsTo(\'/login\')</code>. Trước đây muốn bỏ qua CSRF cho webhook, bạn phải sửa file <code>VerifyCsrfToken.php</code>; giờ chỉ cần một dòng như trên, vì file đó không còn nằm trong project của bạn.',
+ '<b>Checklist khi nâng cấp lên 11+:</b> (1) <code>event:list</code> không có listener trùng; (2) <code>getLoadedProviders()</code> có đủ provider tự viết; (3) rate limiter, Gate, policy đã chuyển sang <code>AppServiceProvider::boot()</code>; (4) middleware global, group, alias và ngoại lệ CSRF đã chuyển sang <code>bootstrap/app.php</code>; (5) chạy toàn bộ test, đặc biệt luồng có phân quyền và webhook.'],
+`// ============ 1. Event discovery ============
+// bootstrap/app.php (Laravel 11+)
+->withEvents(discover: [
+    __DIR__.'/../app/Listeners',
+    __DIR__.'/../app/Domain/Orders/Listeners',   // listener ngoài thư mục mặc định
+])
+// Kiểm tra: php artisan event:list   |   Deploy: php artisan event:cache
+
+// ============ 2. Service provider ============
+// Laravel 10: config/app.php
+'providers' => [ /* ... */ App\\Providers\\PaymentServiceProvider::class ],
+
+// Laravel 11+: bootstrap/providers.php
+return [
+    App\\Providers\\AppServiceProvider::class,
+    App\\Providers\\PaymentServiceProvider::class,   // quên dòng này → 'not instantiable'
+];
+
+// RouteServiceProvider / AuthServiceProvider cũ → chuyển vào AppServiceProvider::boot()
+public function boot(): void
+{
+    RateLimiter::for('api', fn (Request $r) => Limit::perMinute(60)->by($r->user()?->id ?: $r->ip()));
+    Gate::define('manage-orders', fn (User $u) => $u->isAdmin());
+    Gate::policy(Order::class, OrderAccessPolicy::class);   // chỉ cần khi không đúng quy ước tên
+}
+// Kiểm tra: php artisan tinker → app()->getLoadedProviders()
+
+// ============ 3. Middleware ============
+// Laravel 8/9 (10): app/Http/Kernel.php
+protected $middleware = [ /* global */ ];
+protected $middlewareGroups = ['web' => [...], 'api' => [...]];
+protected $routeMiddleware = ['admin' => \\App\\Http\\Middleware\\IsAdmin::class];
+
+// Laravel 11+: bootstrap/app.php
+->withMiddleware(function (Middleware $middleware) {
+    $middleware->append(LogRequest::class);              // global
+
+    $middleware->web(append: [SetLocale::class]);         // thêm vào group web/api
+    $middleware->api(prepend: [ForceJson::class]);
+
+    $middleware->alias([                                  // trước đây là $routeMiddleware
+        'admin' => \\App\\Http\\Middleware\\IsAdmin::class,
+    ]);
+
+    // Tuỳ chỉnh middleware có sẵn mà không cần sửa file của nó
+    $middleware->validateCsrfTokens(except: ['webhook/*']);
+    $middleware->redirectGuestsTo('/login');
+})`],
+['fw',1,'Routing trong Laravel: Route group, Named route và Resource controller dùng để làm gì?',[
+ '<b>1. Route group — trả lời mẫu:</b> "Route group dùng để gom các route có chung thuộc tính lại, để không phải lặp lại cấu hình trên từng route. Thường mình gom theo prefix URL, middleware, tiền tố tên route, hoặc chung controller. Ví dụ toàn bộ khu admin thì dùng chung prefix <code>admin</code>, chung middleware <code>auth</code> và <code>can:admin</code>, chung tên <code>admin.</code>."',
+ '<b>Đào sâu hay gặp — group lồng nhau thì sao?</b> Thuộc tính được <b>gộp lại</b>: prefix và name nối tiếp nhau, middleware cộng dồn.',
+ '<b>Đào sâu hay gặp — ngoài prefix/middleware còn gì?</b> <code>domain()</code> cho subdomain (ví dụ <code>{tenant}.app.com</code>), <code>where()</code> ràng buộc tham số, <code>scopeBindings()</code> (route model binding lồng nhau: <code>/users/{user}/posts/{post}</code> chỉ tìm post thuộc đúng user đó).',
+ '<b>2. Named route — trả lời mẫu:</b> "Named route là đặt tên cho route, rồi trong code mình tham chiếu bằng tên thay vì hard-code URL. Lợi ích lớn nhất là khi đổi URL thì chỉ sửa ở file route, còn mọi chỗ dùng <code>route(\'...\')</code> hay <code>redirect()-&gt;route()</code> vẫn chạy đúng."',
+ '<b>Thêm về named route:</b> truyền tham số bằng <code>route(\'posts.show\', $post)</code>; kiểm tra route hiện tại bằng <code>request()-&gt;routeIs(\'admin.*\')</code> (hay dùng để tô sáng menu); xem toàn bộ bằng <code>php artisan route:list</code>.',
+ '<b>3. Resource controller — trả lời mẫu:</b> "Resource controller là quy ước CRUD theo kiểu REST. Chỉ một dòng <code>Route::resource</code> là Laravel sinh ra 7 route chuẩn, map với 7 method trong controller, kèm tên route sẵn luôn. Giúp code thống nhất, ai vào team cũng biết method nào làm gì."',
+ '<b>7 route chuẩn:</b> <code>GET /posts</code> → <code>index</code> (<code>posts.index</code>); <code>GET /posts/create</code> → <code>create</code>; <code>POST /posts</code> → <code>store</code>; <code>GET /posts/{post}</code> → <code>show</code>; <code>GET /posts/{post}/edit</code> → <code>edit</code>; <code>PUT/PATCH /posts/{post}</code> → <code>update</code>; <code>DELETE /posts/{post}</code> → <code>destroy</code>.',
+ '<b>Biến thể:</b> <code>Route::apiResource()</code> bỏ <code>create</code> và <code>edit</code> (hai trang form HTML), còn 5 route cho API; <code>-&gt;only([...])</code>/<code>-&gt;except([...])</code> để giới hạn; resource lồng nhau <code>Route::resource(\'posts.comments\', ...)</code>, thêm <code>-&gt;shallow()</code> cho URL ngắn gọn.'],
+`// ===== 1. Route group =====
+Route::prefix('admin')
+    ->middleware(['auth', 'can:admin'])
+    ->name('admin.')
+    ->group(function () {
+        Route::get('/dashboard', DashboardController::class)->name('dashboard'); // admin.dashboard → /admin/dashboard
+
+        Route::prefix('reports')->name('reports.')->group(function () {         // group lồng nhau: gộp lại
+            Route::get('/sales', [ReportController::class, 'sales'])->name('sales'); // admin.reports.sales → /admin/reports/sales
+        });
+    });
+
+Route::controller(OrderController::class)->group(function () {   // chung controller
+    Route::get('/orders', 'index');
+    Route::post('/orders', 'store');
+});
+
+Route::domain('{tenant}.app.com')->group(function () {           // subdomain
+    Route::get('/users/{user}/posts/{post}', [PostController::class, 'show'])
+        ->where('user', '[0-9]+')                                // ràng buộc tham số
+        ->scopeBindings();                                       // post phải thuộc user
+});
+
+// ===== 2. Named route =====
+Route::get('/bai-viet/{post}', [PostController::class, 'show'])->name('posts.show');
+route('posts.show', $post);              // đổi URL '/bai-viet' → '/posts' thì chỗ này vẫn đúng
+return redirect()->route('posts.show', $post);
+request()->routeIs('admin.*');           // tô sáng menu admin
+
+// ===== 3. Resource controller =====
+Route::resource('posts', PostController::class);
+// php artisan make:controller PostController --resource --model=Post
+Route::apiResource('products', ProductController::class);       // 5 route, không có create/edit
+Route::resource('photos', PhotoController::class)->only(['index', 'show']);`],
+['fw',2,'API Resource trong Laravel là gì? Vì sao nên dùng thay vì return model trực tiếp?',[
+ '<b>Câu trả lời mẫu:</b> "API Resource là lớp chuyển đổi giữa model và JSON trả ra. Ở các dự án trước, em thường chọn đúng những field cần trả rồi return JSON. Với dữ liệu dùng lại ở nhiều chỗ thì em viết sẵn một định dạng trả về chung, có quy định field nào trả ra, relation nào chỉ trả khi đã load, field nào chỉ admin mới thấy. Em hiểu đó chính là việc API Resource làm sẵn và chuẩn hoá: <code>toArray()</code> chọn field, <code>whenLoaded()</code> cho relation, <code>when()</code> cho field có điều kiện."',
+ '<b>Vì sao không return model trực tiếp:</b> model trả ra <b>mọi cột</b> (dễ lộ field nhạy cảm nếu quên <code>$hidden</code>), cấu trúc JSON <b>dính chặt</b> với cấu trúc DB (đổi tên cột là vỡ client), và khó thêm field tính toán hay field có điều kiện.',
+ '<b>Các công cụ chính:</b> <code>whenLoaded(\'author\')</code> chỉ trả relation khi đã eager load (không gây N+1 ngầm); <code>when($cond, $value)</code> trả field có điều kiện (ví dụ chỉ admin thấy giá vốn); <code>whenCounted()</code> cho <code>withCount</code>; <code>mergeWhen()</code> gộp nhiều field có điều kiện.',
+ '<b>Collection và phân trang:</b> <code>PostResource::collection($posts)</code> cho danh sách; truyền paginator vào thì JSON tự có <code>data</code>, <code>links</code>, <code>meta</code>. Cần thêm meta riêng thì tạo <code>ResourceCollection</code> hoặc dùng <code>additional()</code>.',
+ '<b>Liên hệ:</b> API Resource implement <code>Responsable</code>, nên khi controller return nó, Router gọi <code>toResponse()</code> đầu tiên (xem thẻ "chuyển giá trị thành Response").'],
+`// php artisan make:resource PostResource
+class PostResource extends JsonResource
+{
+    public function toArray(Request $request): array
+    {
+        return [
+            'id'         => $this->id,
+            'title'      => $this->title,                         // đổi tên cột DB cũng không vỡ client
+            'author'     => new UserResource($this->whenLoaded('author')),  // chỉ khi đã with('author')
+            'comments_count' => $this->whenCounted('comments'),
+            'cost_price' => $this->when($request->user()?->isAdmin(), $this->cost_price), // chỉ admin thấy
+            'created_at' => $this->created_at->toIso8601String(),
+        ];
+    }
+}
+
+// Controller
+public function show(Post $post)  { return new PostResource($post->load('author')); }
+public function index()
+{
+    return PostResource::collection(
+        Post::with('author')->withCount('comments')->paginate(20)   // JSON có data, links, meta
+    );
+}`],
+['fw',2,'Route model binding là gì? Implicit, explicit, custom key (slug), getRouteKeyName() và enum binding khác nhau thế nào?',[
+ '<b>Ý tưởng chung:</b> route model binding giúp Laravel <b>tự lấy model từ tham số URL</b>, để bạn không phải gọi <code>findOrFail</code> bằng tay. Nếu không tìm thấy bản ghi thì Laravel tự trả <b>404</b>. Việc này do middleware <code>SubstituteBindings</code> (trong nhóm <code>web</code>/<code>api</code>) thực hiện.',
+ '<b>1. Implicit binding (tự động):</b> dạng phổ biến nhất, dùng hằng ngày. Laravel dựa vào <b>tên tham số trên route</b> và <b>type-hint trong method</b> để tự query theo khoá chính (<code>Post::where(\'id\', ...)-&gt;firstOrFail()</code>).',
+ '<b>Bẫy của implicit binding:</b> tên <code>{post}</code> phải <b>trùng</b> tên biến <code>$post</code>. Đặt lệch tên thì Laravel không bind, và bạn nhận một <b>model rỗng</b> (không có lỗi, rất khó phát hiện).',
+ '<b>2. Explicit binding:</b> tự khai báo cách tìm trong <code>boot()</code> của <code>AppServiceProvider</code>: <code>Route::model(\'article\', Post::class)</code> hoặc <code>Route::bind(\'post\', fn ($value) =&gt; ...)</code>. Thực tế cách này ít dùng; thường chỉ cần khi tên tham số không khớp tên model, hoặc logic tìm kiếm phức tạp.',
+ '<b>3. Custom key — tìm theo cột khác id:</b> ví dụ cần URL đẹp kiểu <code>/posts/hoc-laravel</code> thay vì <code>/posts/15</code>. Cách 1: chỉ định ngay trên route <code>{post:slug}</code> (từ Laravel 7) — <b>chỉ áp dụng cho route đó</b>. Cách 2: override <code>getRouteKeyName()</code> trả về <code>\'slug\'</code> trong model — <b>áp dụng toàn cục</b>, và <code>route(\'posts.show\', $post)</code> cũng tự sinh URL theo slug.',
+ '<b><code>getRouteKeyName()</code> chỉ cần khai báo là tự dùng:</b> override trong model là xong, không phải cấu hình gì thêm. Sau đó mọi route có <code>{post}</code> sẽ tự tìm theo <code>slug</code>, và <code>route(\'posts.show\', $post)</code> tự sinh URL theo slug.',
+ '<b>2 điểm cần lưu ý với cách 2:</b> (1) <b>ảnh hưởng toàn bộ route của model đó</b> — nếu trang admin vẫn cần tìm theo id, phải ghi rõ <code>{post:id}</code> ở route đó; (2) <b>cột slug phải unique</b>, nếu không có thể lấy nhầm bản ghi.',
+ '<b>Chọn cách nào:</b> vì cách 2 áp dụng toàn cục, nhiều team chọn cách 1 để thấy rõ từng route tìm theo cột nào. Khi phỏng vấn, giải thích được lý do này là đủ thuyết phục.',
+ '<b>4. Enum binding (PHP 8.1+, Laravel 9+):</b> type-hint một backed enum cho tham số route; giá trị trên URL không khớp case nào thì trả <b>404</b>. Ví dụ <code>/categories/fruits</code> → OK, <code>/categories/abc</code> → 404. Nó <b>không thay cho <code>validate()</code></b>: chỉ áp cho tham số trên URL.',
+ '<b>Tóm lại về enum binding:</b> bạn sẽ ít gặp, vì kiểu URL có tham số cố định như <code>/events/music</code> không nhiều. Khi phỏng vấn chỉ cần nói: "Enum binding dùng cho tham số trên URL, thay cho regex <code>where()</code> hoặc tự kiểm tra trong controller. Còn dữ liệu gửi lên thì em vẫn validate bằng <code>$request-&gt;validate()</code>, có thể thêm <code>Rule::enum</code>."',
+ '<b>Thêm vài tuỳ chọn hay dùng:</b> <code>scopeBindings()</code> cho binding lồng nhau (post phải thuộc user trên URL); <code>-&gt;withTrashed()</code> để tìm cả bản ghi đã soft delete; <code>-&gt;missing(fn () =&gt; redirect(...))</code> để tự xử lý thay vì trả 404.'],
+`// Ý tưởng chung
+// Không dùng binding
+public function show($id) {
+    $post = Post::findOrFail($id);
+}
+// Dùng binding
+public function show(Post $post) { ... }
+
+// 1. Implicit binding
+Route::get('/posts/{post}', [PostController::class, 'show']);
+public function show(Post $post) { ... }   // tự chạy Post::where('id', ...)->firstOrFail()
+// ❌ Lệch tên: {post} nhưng biến $article → nhận model RỖNG, không lỗi
+
+// 2. Explicit binding — AppServiceProvider::boot()
+Route::model('article', Post::class);                    // {article} → Post
+Route::bind('post', fn (string $value) =>
+    Post::published()->where('slug', $value)->firstOrFail()   // logic tìm phức tạp
+);
+
+// 3. Custom key
+// Cách 1: chỉ định ngay trên route (từ Laravel 7) — chỉ route này
+Route::get('/posts/{post:slug}', ...);
+
+// Cách 2: đổi mặc định cho cả model — áp dụng ở mọi route
+class Post extends Model {
+    public function getRouteKeyName(): string {
+        return 'slug';
+    }
+}
+route('posts.show', $post);                 // → /posts/hoc-laravel
+Route::get('/admin/posts/{post:id}', ...);  // admin vẫn cần tìm theo id thì ghi rõ
+
+// 4. Enum binding
+enum Category: string {
+    case Fruits = 'fruits';
+    case People = 'people';
+}
+Route::get('/categories/{category}', function (Category $category) {
+    return $category->value;
+});
+// /categories/fruits  → OK
+// /categories/abc     → 404
+// Dữ liệu gửi lên vẫn validate: 'category' => [Rule::enum(Category::class)]
+
+// Tuỳ chọn thêm
+Route::get('/users/{user}/posts/{post}', ...)->scopeBindings();
+Route::get('/posts/{post}', ...)->withTrashed();
+Route::get('/posts/{post:slug}', ...)->missing(fn () => redirect()->route('posts.index'));`],
 
 ['db',2,'Index B-Tree hoạt động thế nào? Quy tắc leftmost prefix của composite index?',[
  'InnoDB dùng B+Tree; clustered index là khoá chính, secondary index lưu giá trị cột + PK.',
@@ -1015,7 +1667,8 @@ ORDER BY revenue DESC LIMIT 5;`],
 ['perf',2,'Giới hạn tần suất (rate limiting) API bạn làm thế nào?',[
  'Laravel <code>RateLimiter::for</code> + middleware <code>throttle</code>, lưu đếm trong Redis.',
  'Giới hạn theo user/IP/API key; trả 429 kèm <code>Retry-After</code>.',
- 'Thuật toán: fixed window, sliding window, token bucket.']],
+ 'Thuật toán: fixed window, sliding window, token bucket.',
+ 'Cách định nghĩa từng luật trong <code>boot()</code> và gắn vào route: xem thẻ "Chống brute-force… combo boot() + middleware throttle" ở nhóm Bảo mật web.']],
 
 ['ec',2,'Thiết kế bảng cho đơn hàng trong hệ thống thương mại điện tử?',[
  '<code>orders</code> (mã, khách, trạng thái, tổng, phí ship, giảm giá, địa chỉ snapshot), <code>order_items</code> (sản phẩm, SKU, tên, đơn giá, số lượng tại thời điểm mua).',
@@ -1140,6 +1793,46 @@ Route::get('/export/users', ExportUsersController::class)
 
 // Export thật lớn: đẩy vào queue, xong gửi link qua email
 ExportUsersJob::dispatch($request->user());`],
+['sec',2,'Chống brute-force và lạm dụng endpoint bằng combo boot() + middleware throttle: định nghĩa RateLimiter ở đâu, gắn vào route thế nào?',[
+ '<b>Ý chính:</b> lại là một "khoá an toàn" đặt trong <code>boot()</code>. Luật giới hạn được <b>định nghĩa</b> bằng <code>RateLimiter::for(\'tên\', ...)</code> trong <code>AppServiceProvider::boot()</code>, rồi <b>áp</b> vào route bằng middleware <code>throttle:tên</code>. Vượt giới hạn thì Laravel trả <b>429 Too Many Requests</b> kèm header <code>Retry-After</code>.',
+ '<b>Vì sao là bảo mật, không chỉ hiệu năng:</b> chặn dò mật khẩu (brute-force) ở trang login, chặn spam upload, và chặn người dùng gọi liên tục các endpoint tốn tài nguyên (xuất báo cáo, upload video) làm sập server.',
+ '<b>Không có gì tự áp dụng:</b> ngay cả luật tên <code>api</code> cũng không tự chạy. Từ Laravel 11, muốn áp cho cả nhóm route API thì phải bật rõ ràng bằng <code>$middleware-&gt;throttleApi()</code> trong <code>bootstrap/app.php</code>.',
+ '<b>Mỗi chức năng một mức giới hạn:</b> định nghĩa nhiều luật, mỗi route gắn luật phù hợp: login 5 lần/phút, upload ảnh 30 lần/phút, upload video theo giờ và khác nhau giữa tài khoản trả phí với tài khoản thường, export vừa giới hạn theo phút vừa theo ngày.',
+ '<b>Chọn khoá đếm bằng <code>by()</code>:</b> luật login đếm theo <code>email + ip</code>, để chặn dò mật khẩu của <b>từng tài khoản</b> mà không khoá chung mọi người dùng chung một IP (văn phòng, NAT). Luật cho người đã đăng nhập thì đếm theo <code>user()-&gt;id</code>.',
+ '<b>Trả về mảng nhiều <code>Limit</code></b> (như luật export) nghĩa là áp <b>tất cả cùng lúc</b>: vượt bất kỳ giới hạn nào cũng bị 429.',
+ '<b>Vì sao combo này hay:</b> viết luật trong <code>boot()</code> thì luật <b>tập trung một chỗ</b>, dễ xem toàn bộ chính sách giới hạn của hệ thống; còn áp vào route chỉ cần gắn tên qua middleware, route không phải biết chi tiết. <code>boot()</code> chạy trước khi request vào middleware, nên khi <code>throttle</code> chạy thì luật đã có sẵn.',
+ '<b>Lưu ý vận hành:</b> bộ đếm nằm trong cache, nên khi chạy nhiều server phải dùng cache chung (Redis), nếu không mỗi server đếm riêng và giới hạn thực tế bị nhân lên.',
+ '<b>Câu trả lời khi phỏng vấn:</b> "Tôi định nghĩa các luật bằng <code>RateLimiter::for()</code> trong <code>AppServiceProvider::boot()</code>, mỗi chức năng một mức: login đếm theo email cộng IP để chống brute-force, upload và export đếm theo user, tài khoản trả phí có hạn mức cao hơn. Route chỉ gắn <code>throttle:tên</code>. Vượt giới hạn thì trả 429 kèm <code>Retry-After</code>. Bộ đếm để trong Redis để dùng chung khi chạy nhiều server."'],
+`// app/Providers/AppServiceProvider.php → boot()
+RateLimiter::for('login', fn (Request $r) =>
+    Limit::perMinute(5)->by($r->input('email') . $r->ip())
+);
+
+RateLimiter::for('image-upload', fn (Request $r) =>
+    Limit::perMinute(30)->by($r->user()->id)
+);
+
+RateLimiter::for('video-upload', fn (Request $r) =>
+    $r->user()->isPremium()
+        ? Limit::perHour(50)->by($r->user()->id)    // tài khoản trả phí
+        : Limit::perHour(5)->by($r->user()->id)     // tài khoản thường
+);
+
+RateLimiter::for('export', fn (Request $r) => [
+    Limit::perMinute(2)->by($r->user()->id),        // nhiều luật cùng lúc
+    Limit::perDay(20)->by($r->user()->id),
+]);
+
+// routes
+Route::post('/login', ...)->middleware('throttle:login');
+Route::post('/images', ...)->middleware('throttle:image-upload');
+Route::post('/videos', ...)->middleware('throttle:video-upload');
+Route::get('/reports/export', ...)->middleware('throttle:export');
+
+// bootstrap/app.php (Laravel 11+): áp luật 'api' cho cả nhóm route API
+->withMiddleware(function (Middleware $middleware) {
+    $middleware->throttleApi();
+})`],
 
 ['ops',1,'Bạn làm việc với Git theo quy trình nào? Merge khác rebase?',[
  'Git Flow (develop, feature, release, hotfix) hoặc trunk-based với feature branch ngắn + pull request.',
@@ -1228,8 +1921,873 @@ ExportUsersJob::dispatch($request->user());`],
  'Khi có thay đổi: báo sớm cho leader, đưa lựa chọn (giảm phạm vi, dời hạn, thêm người) kèm ảnh hưởng.',
  'Không âm thầm làm thêm giờ rồi trễ mà không báo.']]
 ];
-const Q = []; const cnt = {};
-for (const [t,l,q,a,c] of RAW){ cnt[t]=(cnt[t]||0)+1; Q.push({id:t+cnt[t],t,l,q,a,c}); }
+
+// Câu trắc nghiệm: [mã thẻ, câu hỏi, đáp án ĐÚNG, sai 1, sai 2, sai 3]
+// Mã thẻ = chủ đề + số thứ tự của thẻ trong RAW (php1, fw2…). Nội dung thẻ dùng làm phần giải thích.
+const MCQ = [
+// ---------- PHP & OOP ----------
+['php1','Phát biểu nào đúng về abstract class và interface trong PHP?',
+ 'Một class implement được nhiều interface nhưng chỉ extends được một abstract class.',
+ 'Interface có thể chứa thuộc tính và constructor giống abstract class.',
+ 'Abstract class không được chứa method đã cài đặt sẵn.',
+ 'Một class extends được nhiều abstract class nếu các method không trùng tên.'],
+['php2','Hai trait cùng có method <code>hello()</code> được dùng trong một class. Cách giải quyết xung đột đúng là gì?',
+ 'Dùng <code>insteadof</code> để chọn method của một trait, và <code>as</code> để đặt bí danh cho method còn lại.',
+ 'PHP tự chọn method của trait được khai báo sau cùng.',
+ 'Không thể dùng hai trait có method trùng tên trong cùng một class.',
+ 'Gọi <code>parent::hello()</code> để chọn method của trait đầu tiên.'],
+['php3','Với PHP 8, <code>0 == "abc"</code> trả về gì, và nên dùng toán tử nào khi so sánh?',
+ '<code>false</code> (PHP 8 so sánh số với chuỗi không phải số theo kiểu chuỗi); nên dùng <code>===</code> để so sánh cả kiểu lẫn giá trị.',
+ '<code>true</code>, vì chuỗi "abc" bị ép về 0; nên dùng <code>==</code> cho linh hoạt.',
+ 'Ném <code>TypeError</code>; luôn phải ép kiểu trước khi so sánh.',
+ '<code>null</code>, vì hai kiểu khác nhau thì không so sánh được.'],
+['php4','Class cha có <code>public static function create() { return new static(); }</code>. Gọi <code>Child::create()</code> trả về gì?',
+ 'Object của <code>Child</code>, vì <code>static::</code> trỏ tới class được gọi lúc chạy (late static binding).',
+ 'Object của class cha, vì method được định nghĩa ở class cha.',
+ 'Lỗi, vì <code>new static()</code> chỉ dùng được trong class <code>final</code>.',
+ 'Object của <code>Child</code> chỉ khi viết <code>new self()</code> thay cho <code>new static()</code>.'],
+['php5','Tính năng nào KHÔNG có trong PHP 8.x?',
+ 'Generics cho class và method, ví dụ <code>Collection&lt;User&gt;</code>.',
+ 'Enum và readonly property (PHP 8.1).',
+ 'Match expression và named arguments (PHP 8.0).',
+ 'Constructor property promotion và nullsafe operator <code>?-&gt;</code> (PHP 8.0).'],
+['php6','Thêm cổng thanh toán mới bằng một class mới implement <code>PaymentGateway</code>, không phải sửa chuỗi if-else cũ. Đây là nguyên lý nào của SOLID?',
+ 'Open/Closed: mở để mở rộng, đóng để sửa đổi.',
+ 'Single responsibility.',
+ 'Liskov substitution.',
+ 'Interface segregation.'],
+['php7','Dependency Injection là gì?',
+ 'Dependency được truyền vào class từ bên ngoài (thường qua constructor), thay vì class tự <code>new</code> bên trong.',
+ 'Class tự <code>new</code> mọi dependency trong constructor để luôn có sẵn.',
+ 'Gọi <code>app()</code> bên trong method mỗi khi cần một service.',
+ 'Kế thừa class cha để dùng lại các dependency của nó.'],
+['php7','Khi nào BẮT BUỘC phải bind trong Service Container?',
+ 'Khi tham số là interface, là giá trị nguyên thuỷ, hoặc khi muốn dùng chung một instance (singleton).',
+ 'Với mọi class muốn inject, kể cả class cụ thể.',
+ 'Chỉ khi constructor có nhiều hơn 3 tham số.',
+ 'Không bao giờ, vì container luôn tự đoán được mọi thứ.'],
+['php7','DI, IoC và DIP khác nhau thế nào?',
+ 'IoC là nguyên lý chung (nhường việc tạo dependency cho bên ngoài), DI là kỹ thuật thực hiện IoC, DIP là nguyên lý thiết kế: phụ thuộc vào abstraction.',
+ 'Đó là ba tên gọi khác nhau của cùng một thứ.',
+ 'DI là nguyên lý thiết kế, IoC là kỹ thuật, DIP là tên container của Laravel.',
+ 'DIP là inject qua setter, còn DI là inject qua constructor.'],
+['php7','Auto-wiring của container báo lỗi trong trường hợp nào?',
+ 'Constructor cần một interface chưa được bind, hoặc một tham số nguyên thuỷ không có giá trị mặc định.',
+ 'Constructor cần một class cụ thể chưa được bind.',
+ 'Class có constructor rỗng.',
+ 'Dependency có dependency con lồng nhiều cấp.'],
+['php7','<code>bind</code> khác <code>singleton</code> thế nào?',
+ '<code>bind</code> tạo object mới mỗi lần resolve; <code>singleton</code> tạo một lần rồi dùng chung.',
+ '<code>bind</code> dùng cho interface, <code>singleton</code> dùng cho class cụ thể.',
+ '<code>singleton</code> tạo object mới cho mỗi request, <code>bind</code> dùng chung cả ứng dụng.',
+ 'Không khác nhau, <code>singleton</code> chỉ là tên cũ của <code>bind</code>.'],
+['php8','Magic method nào được gọi khi đọc một thuộc tính không tồn tại hoặc không truy cập được?',
+ '<code>__get()</code>',
+ '<code>__call()</code>',
+ '<code>__invoke()</code>',
+ '<code>__toString()</code>'],
+['php9','Vì sao dùng generator (<code>yield</code>) khi đọc file CSV 2 GB?',
+ 'Mỗi lần chỉ giữ một dòng trong bộ nhớ; giá trị được tạo dần khi lặp, thay vì nạp cả file vào mảng.',
+ 'Generator chạy song song nhiều luồng nên đọc nhanh hơn.',
+ 'Generator tự nén dữ liệu trong bộ nhớ.',
+ 'Generator lưu kết quả vào cache để lần sau không phải đọc lại.'],
+['php10','Trong PHP 7+, quan hệ giữa <code>Error</code> và <code>Exception</code> là gì?',
+ 'Cả hai cùng implement <code>Throwable</code>; <code>catch (Exception $e)</code> không bắt được <code>Error</code> như <code>TypeError</code>.',
+ '<code>Error</code> kế thừa <code>Exception</code>, nên <code>catch (Exception $e)</code> bắt được tất cả.',
+ '<code>Error</code> không thể bắt bằng try/catch.',
+ '<code>Exception</code> chỉ dùng cho lỗi cú pháp.'],
+['php11','<code>composer.lock</code> dùng để làm gì?',
+ 'Ghi chính xác phiên bản đã cài của mọi package, để <code>composer install</code> ở máy khác hay production cài đúng các phiên bản đó.',
+ 'Khoá không cho ai sửa <code>composer.json</code>.',
+ 'Chứa bảng ánh xạ namespace → thư mục cho autoloader.',
+ 'Chỉ cần ở máy dev, nên đưa vào <code>.gitignore</code>.'],
+['php12','OPcache tăng tốc PHP bằng cách nào?',
+ 'Lưu opcode đã biên dịch của file PHP trong shared memory, nên các request sau không phải parse và biên dịch lại.',
+ 'Cache HTML kết quả của từng trang.',
+ 'Giữ kết nối database mở giữa các request.',
+ 'Chạy mỗi request trong một luồng riêng để xử lý song song.'],
+['php13','<code>$x = 1; $f = function () use ($x) { return $x; }; $x = 2; echo $f();</code> in ra gì?',
+ '1, vì <code>use</code> chụp giá trị lúc tạo closure (trừ khi viết <code>use (&amp;$x)</code>).',
+ '2, vì closure luôn đọc giá trị mới nhất của biến.',
+ 'Lỗi, vì closure không đọc được biến bên ngoài.',
+ 'Rỗng, vì <code>$x</code> bị huỷ khi gán lại.'],
+['php14','Cần chọn cổng thanh toán (Stripe, PayPal…) lúc chạy mà code gọi không phải đổi. Pattern nào phù hợp?',
+ 'Strategy: mỗi cổng là một class implement chung interface, chọn implementation lúc chạy.',
+ 'Singleton.',
+ 'Observer.',
+ 'Decorator.'],
+['php15','Cách gọn trong PHP để đếm tần suất từ và lấy 3 từ xuất hiện nhiều nhất?',
+ 'Chuẩn hoá chữ thường, tách từ (<code>preg_split</code>/<code>str_word_count</code>), <code>array_count_values()</code>, <code>arsort()</code>, rồi <code>array_slice(..., 0, 3, true)</code>.',
+ 'Gọi <code>count()</code> trên chuỗi rồi <code>sort()</code>.',
+ 'Dùng <code>array_unique()</code> rồi <code>array_slice()</code>.',
+ 'Gọi <code>substr_count()</code> cho cả chuỗi rồi <code>rsort()</code>.'],
+['php16','<code>declare(strict_types=1)</code> có tác dụng ở phạm vi nào?',
+ 'Với lời gọi hàm phát ra từ file có khai báo, và phải là câu lệnh đầu tiên của file.',
+ 'Toàn bộ ứng dụng, chỉ cần khai báo một lần ở <code>index.php</code>.',
+ 'Chỉ với hàm được định nghĩa trong file đó, bất kể được gọi từ đâu.',
+ 'Chỉ với thuộc tính có khai báo kiểu của class.'],
+['php16','File có <code>declare(strict_types=1)</code> gọi <code>add(\'1\', 2)</code> với <code>function add(int $a, int $b): int</code>. Kết quả?',
+ '<code>TypeError</code>.',
+ '3.',
+ '"12".',
+ 'Warning rồi trả về 3.'],
+['php17','Vì sao <code>$app = require_once __DIR__.\'/../bootstrap/app.php\'</code> nhận được một object?',
+ 'Vì <code>require</code> là biểu thức: file kết thúc bằng <code>return</code> thì <code>require</code> trả về đúng giá trị đó (object Application).',
+ 'Vì <code>require_once</code> tự tạo object từ class đầu tiên trong file.',
+ 'Vì Composer autoload trả về Application.',
+ 'Vì biến <code>$app</code> được khai báo global trong <code>bootstrap/app.php</code>.'],
+['php17','Gọi <code>require_once</code> cùng một file lần thứ hai trả về gì?',
+ '<code>true</code>, và file không được chạy lại.',
+ 'Lại giá trị <code>return</code> của file như lần đầu.',
+ '<code>false</code> kèm Warning.',
+ 'Fatal error vì file đã được nạp.'],
+
+// ---------- Laravel / Framework ----------
+['fw1','Thứ tự nào đúng trong vòng đời một request Laravel?',
+ '<code>index.php</code> → autoload → tạo Application → Kernel bootstrap (provider register rồi boot) → middleware → router → controller → response → terminate.',
+ '<code>index.php</code> → router → middleware → Kernel bootstrap → controller → terminate.',
+ '<code>index.php</code> → controller → middleware → router → response.',
+ 'Kernel bootstrap → <code>index.php</code> → autoload → middleware → controller.'],
+['fw1','Với Octane, phần nào chỉ chạy một lần khi worker khởi động?',
+ 'Tạo Application, bootstrap, register và boot provider; mỗi request chỉ đi từ middleware trở đi.',
+ 'Chỉ autoload; mọi thứ khác chạy lại cho mỗi request.',
+ 'Middleware và router.',
+ 'Không có gì, Octane chỉ chạy nhiều request song song.'],
+['fw1','Service Container khác Service Provider thế nào?',
+ 'Provider là nơi khai báo, đăng ký binding; container là nơi lưu và resolve (tạo, inject) object.',
+ 'Container khai báo binding; provider tạo object.',
+ 'Provider là tên cũ của container.',
+ 'Container chỉ phục vụ Facade, provider chỉ phục vụ DI.'],
+['fw2','<code>register()</code> và <code>boot()</code> của Service Provider khác nhau thế nào?',
+ '<code>register()</code> chỉ bind vào container; <code>boot()</code> chạy sau khi mọi provider đã register nên dùng được service khác (route, event, view composer).',
+ '<code>boot()</code> chạy trước <code>register()</code>.',
+ '<code>register()</code> để đăng ký route, <code>boot()</code> để bind.',
+ 'Hai method chạy song song, thứ tự không quan trọng.'],
+['fw2','<code>registerBaseBindings()</code> trong constructor của <code>Application</code> làm gì?',
+ 'Đăng ký chính container vào container (key <code>\'app\'</code>, <code>Container::class</code>) và lưu vào biến static qua <code>setInstance()</code>, để mọi nơi dùng chung một instance.',
+ 'Bind toàn bộ provider trong <code>config/app.php</code>.',
+ 'Tạo một container mới cho mỗi lần resolve.',
+ 'Nạp file <code>.env</code> và config.'],
+['fw2','Vì sao Event, Log, Context, Routing được đăng ký ngay trong constructor (<code>registerBaseServiceProviders()</code>)?',
+ 'Vì quá trình bootstrap cần chúng trước: phát event, ghi log lỗi, và HTTP Kernel cần <code>router</code> ngay khi được khởi tạo.',
+ 'Vì đây là những tính năng quan trọng nhất của Laravel.',
+ 'Vì chúng là deferred provider.',
+ 'Vì chúng cần config đã được nạp.'],
+['fw2','<code>registerCoreContainerAliases()</code> giúp gì?',
+ 'Class cụ thể, contract và interface PSR đều trỏ về một key gốc (như <code>\'db\'</code>), nên type-hint kiểu nào cũng nhận cùng một instance.',
+ 'Tạo Facade cho mọi service lõi.',
+ 'Đặt tên ngắn cho class để dùng mà không cần <code>use</code>.',
+ 'Khởi tạo sẵn object DB và Cache ngay khi ứng dụng chạy.'],
+['fw2','Helper <code>config()</code> gọi trong một model lấy container từ đâu?',
+ 'Từ biến static do <code>setInstance()</code> gán, qua <code>Container::getInstance()</code>.',
+ 'Từ biến global <code>$app</code> trong <code>index.php</code>.',
+ 'Tạo container mới rồi nạp lại config.',
+ 'Từ session của request hiện tại.'],
+['fw3','Facade như <code>Cache::get()</code> hoạt động thế nào?',
+ '<code>__callStatic</code> lấy key từ <code>getFacadeAccessor()</code>, resolve object thật từ container rồi gọi method trên object đó.',
+ '<code>get()</code> là static method thật của class Cache.',
+ 'Facade tạo object mới bằng <code>new</code> mỗi lần gọi.',
+ 'Facade đọc thẳng file cache mà không đi qua container.'],
+['fw3','Facade khác class alias (<code>\'Cache\' =&gt; Facades\\Cache::class</code>) thế nào?',
+ 'Facade là class proxy có logic; class alias chỉ là tên ngắn trỏ tới class Facade (qua <code>class_alias()</code>), không có logic.',
+ 'Alias là proxy có logic, còn Facade chỉ là tên ngắn.',
+ 'Hai khái niệm giống hệt nhau.',
+ 'Alias tạo instance mới mỗi lần gọi, còn Facade dùng chung instance.'],
+['fw3','Trong <code>Facade::__callStatic()</code>, vì sao dùng <code>static::getFacadeAccessor()</code> thay vì <code>self::</code>?',
+ 'Late static binding: <code>static::</code> gọi đúng method của lớp con (<code>Cache</code>, <code>DB</code>…), nên mỗi facade trả về key riêng của nó.',
+ 'Vì <code>self::</code> không gọi được method protected.',
+ 'Để PHP cache kết quả giữa các request.',
+ 'Không khác gì, chỉ là thói quen viết code.'],
+['fw3','Facade <code>DB</code> và <code>Route</code> đại diện cho object nào trong container?',
+ '<code>DB</code> → key <code>\'db\'</code> → <code>DatabaseManager</code>; <code>Route</code> → key <code>\'router\'</code> → <code>Router</code>.',
+ '<code>DB</code> → <code>PDO</code>; <code>Route</code> → file <code>routes/web.php</code>.',
+ '<code>DB</code> → <code>Model</code>; <code>Route</code> → <code>Controller</code>.',
+ 'Cả hai đều trỏ về chính class Facade, không qua container.'],
+['fw3','Khi nào nên tự tạo một Facade mới thay vì viết helper?',
+ 'Khi cần thay được object phía sau, chủ yếu để fake khi test, ví dụ dịch vụ gửi SMS; còn việc như format tiền thì helper là đủ.',
+ 'Mọi hàm tiện ích đều nên thành Facade cho chuyên nghiệp.',
+ 'Khi muốn code chạy nhanh hơn helper.',
+ 'Khi hàm chỉ xử lý chuỗi và không gọi ra bên ngoài.'],
+['fw3','"Helper như <code>cache()</code> có test được không?" Câu trả lời đúng là gì?',
+ 'Có, vì nó cũng lấy object từ container giống Facade; helper khó test là helper tự chứa logic gọi ra bên ngoài.',
+ 'Không, helper không bao giờ test được.',
+ 'Chỉ test được khi chuyển sang Facade <code>Cache</code>.',
+ 'Có, nhưng chỉ khi chạy test trên production.'],
+['fw4','Middleware trong Laravel là gì?',
+ 'Lớp lọc request/response theo mô hình pipeline: chạy code trước và sau <code>$next($request)</code>.',
+ 'Lớp nằm giữa model và database để tối ưu query.',
+ 'Class xử lý nghiệp vụ thay cho controller.',
+ 'File cấu hình route theo nhóm.'],
+['fw4','Trong <code>handle()</code>, code đặt <b>sau</b> dòng <code>$response = $next($request);</code> chạy khi nào?',
+ 'Sau khi controller chạy xong, và có thể sửa response ("after middleware").',
+ 'Trước khi request vào controller.',
+ 'Sau khi response đã gửi về cho client.',
+ 'Không bao giờ chạy, vì <code>$next</code> đã trả response.'],
+['fw4','Muốn middleware chặn request (ví dụ tài khoản bị khoá), làm thế nào?',
+ 'Không gọi <code>$next($request)</code>, mà trả response khác hoặc <code>abort(403)</code> / redirect.',
+ 'Gọi <code>$next($request)</code> hai lần.',
+ 'Ném exception trong <code>terminate()</code>.',
+ 'Trả về <code>null</code> từ <code>handle()</code>.'],
+['fw4','<code>-&gt;middleware(\'role:admin,editor\')</code> truyền tham số vào middleware thế nào?',
+ 'Sau dấu <code>:</code> là tham số, các giá trị cách nhau bằng <code>,</code>; nhận trong <code>handle($request, $next, string ...$roles)</code>.',
+ 'Laravel tạo hai middleware riêng tên <code>admin</code> và <code>editor</code>.',
+ 'Tham số được đọc từ <code>$request-&gt;input(\'role\')</code>.',
+ 'Middleware không nhận được tham số, phải dùng config.'],
+['fw4','Middleware gán <code>$this-&gt;startTime</code> trong <code>handle()</code> nhưng đọc lại trong <code>terminate()</code> thì mất giá trị. Vì sao, và sửa thế nào?',
+ 'Mặc định Laravel tạo object mới để gọi <code>terminate()</code>; đăng ký middleware là singleton trong service provider để dùng chung một object.',
+ 'Vì <code>terminate()</code> chạy trong một process khác; không sửa được.',
+ 'Vì property phải là <code>static</code> mới đọc được.',
+ 'Vì PHP xoá property sau khi gọi <code>$next</code>.'],
+['fw4','"<code>terminate()</code> chạy sau khi gửi response nên user không phải chờ" — điều này đúng khi nào?',
+ 'Chỉ khi server dùng PHP-FPM (nhờ <code>fastcgi_finish_request</code>); môi trường khác vẫn gọi <code>terminate()</code> nhưng user phải chờ nó chạy xong.',
+ 'Luôn đúng trên mọi server.',
+ 'Chỉ đúng khi chạy <code>php artisan serve</code>.',
+ 'Chỉ đúng khi middleware là global.'],
+['fw4','Gửi email chào mừng (cần retry nếu lỗi) sau khi đăng ký: nên dùng <code>terminate()</code> hay queue?',
+ 'Queue job: có retry và chạy ở worker riêng; <code>terminate()</code> chỉ hợp việc nhẹ như ghi log, đo thời gian.',
+ '<code>terminate()</code>, vì luôn chạy sau response.',
+ 'Gửi thẳng trong controller trước khi trả response.',
+ 'Đặt trong <code>boot()</code> của service provider.'],
+['fw4','Từ Laravel 11, khai báo middleware ngay trong controller thế nào?',
+ 'Controller implement interface <code>HasMiddleware</code> và khai báo trong method static <code>middleware()</code>.',
+ 'Gọi <code>$this-&gt;middleware(\'auth\')</code> trong constructor như trước, không có gì thay đổi.',
+ 'Không còn cách nào; chỉ khai báo được trong file route.',
+ 'Thêm thuộc tính <code>$middleware</code> vào model.'],
+['fw5','Lấy 50 bài viết rồi in <code>$post-&gt;author-&gt;name</code> trong vòng lặp gây N+1 query. Cách sửa đúng?',
+ 'Eager load: <code>Post::with(\'author\')-&gt;get()</code>, còn lại 2 query.',
+ 'Thêm index cho bảng <code>posts</code>.',
+ 'Dùng <code>Post::all()</code> thay cho <code>get()</code>.',
+ 'Bọc từng lần đọc author bằng <code>Cache::remember</code> trong vòng lặp.'],
+['fw6','Job gọi API bên ngoài thỉnh thoảng lỗi tạm thời. Cấu hình nào hợp lý?',
+ 'Đặt <code>$tries</code> và <code>$backoff</code> để retry có độ trễ, xử lý lần lỗi cuối trong <code>failed()</code>; job thất bại vào <code>failed_jobs</code>.',
+ 'Bọc try/catch và bỏ qua lỗi để job luôn thành công.',
+ 'Chạy queue ở chế độ <code>sync</code> để thấy lỗi ngay.',
+ 'Đặt <code>$tries = 1</code> để không bao giờ retry.'],
+['fw7','Khi nào dùng Model Observer?',
+ 'Khi cần phản ứng với sự kiện vòng đời của model (creating, updated, deleted…) và gom các xử lý đó vào một class.',
+ 'Khi cần theo dõi hiệu năng query.',
+ 'Khi cần broadcast realtime tới trình duyệt.',
+ 'Khi cần validate request trước khi vào controller.'],
+['fw7','Dự án nâng cấp từ Laravel 10 lên 11 vẫn giữ <code>$listen</code> trong <code>EventServiceProvider</code> cũ, và event discovery đang bật. Rủi ro là gì?',
+ 'Một listener có thể được đăng ký hai lần (khai báo tay và tự phát hiện), ví dụ gửi hai email hoá đơn, trừ kho hai lần.',
+ 'Mọi listener trong <code>$listen</code> bị bỏ qua, không còn chạy.',
+ 'Laravel báo lỗi khi khởi động vì hai cách đăng ký xung đột.',
+ 'Listener chỉ chạy một lần nhưng chuyển sang chạy qua queue.'],
+['fw7','Làm sao phát hiện một listener bị đăng ký trùng, và sửa thế nào?',
+ 'Chạy <code>php artisan event:list</code>; nếu một listener xuất hiện hai lần dưới cùng event thì chọn một cách: xoá khai báo tay hoặc tắt discovery.',
+ 'Chạy <code>php artisan route:list</code> và xoá route trùng.',
+ 'Chạy <code>php artisan cache:clear</code> là hết trùng.',
+ 'Thêm <code>ShouldQueue</code> cho listener để Laravel tự bỏ bản trùng.'],
+['fw8','Cần đổi tên một cột mà code đang chạy vẫn dùng, trên production chạy liên tục. Cách an toàn?',
+ 'Làm nhiều bước tương thích ngược: thêm cột mới, ghi cả hai, chuyển dữ liệu, đổi code sang cột mới, rồi mới xoá cột cũ.',
+ 'Sửa file migration cũ rồi chạy <code>migrate:fresh</code>.',
+ 'Chạy <code>migrate:rollback</code> rồi migrate lại.',
+ 'Đổi tên cột trong một migration duy nhất và chấp nhận lỗi trong lúc deploy.'],
+['fw9','Tổ chức validation cho form tạo sản phẩm sao cho gọn và tái sử dụng được?',
+ 'FormRequest với <code>rules()</code> và <code>authorize()</code>; chạy trước khi vào method controller.',
+ 'Viết if-else kiểm tra từng field trong controller.',
+ 'Validate trong model ngay trước khi save.',
+ 'Validate bằng JavaScript phía client là đủ.'],
+['fw10','Sanctum và Passport khác nhau thế nào?',
+ 'Sanctum nhẹ: token API đơn giản và xác thực SPA bằng cookie; Passport là OAuth2 server đầy đủ.',
+ 'Sanctum dùng để phân quyền, Passport dùng để xác thực.',
+ 'Passport chỉ dùng cho SPA, Sanctum chỉ dùng cho mobile.',
+ 'Sanctum là phiên bản cũ của Passport.'],
+['fw11','Danh sách sản phẩm được cache bằng <code>Cache::remember</code>. Khi sản phẩm bị sửa, invalidate thế nào cho đúng?',
+ 'Xoá hoặc làm mới key liên quan khi model thay đổi (Observer/event <code>saved</code>, <code>deleted</code>), hoặc dùng cache tag.',
+ 'Đặt TTL thật dài và chờ hết hạn.',
+ 'Chạy <code>cache:clear</code> ở mỗi request.',
+ 'Không cần, cache tự biết dữ liệu DB đã đổi.'],
+['fw12','Test API tạo đơn hàng mà không gọi Stripe thật. Cách nào đúng?',
+ 'Feature test với <code>RefreshDatabase</code>, bind bản giả của <code>PaymentGateway</code> vào container (hoặc dùng <code>Http::fake()</code>).',
+ 'Gọi Stripe thật bằng key live cho chắc chắn.',
+ 'Chỉ test bằng tay trên staging.',
+ 'Comment phần thanh toán mỗi khi chạy test.'],
+['fw13','Khác biệt nổi bật giữa Laravel và Symfony?',
+ 'Laravel ưu tiên tốc độ phát triển (Eloquent kiểu Active Record, Facade); Symfony tách thành component, cấu hình tường minh, dùng Doctrine (Data Mapper).',
+ 'Symfony không có DI container.',
+ 'Laravel không dùng component nào của Symfony.',
+ 'Symfony dùng Eloquent, Laravel dùng Doctrine.'],
+['fw14','Cập nhật cột <code>status</code> cho 500.000 bản ghi, mà điều kiện lọc cũng dựa trên <code>status</code>. Nên dùng gì?',
+ '<code>chunkById()</code>: phân trang theo id nên không bỏ sót bản ghi khi dữ liệu bị thay đổi trong lúc lặp.',
+ '<code>chunk()</code>: dùng OFFSET nên an toàn nhất.',
+ '<code>get()</code> rồi <code>foreach</code>.',
+ '<code>lazy()</code> phân trang bằng OFFSET, vì luôn nhanh nhất.'],
+['fw15','<code>Request::capture()</code> trong <code>public/index.php</code> làm gì?',
+ 'Gom <code>$_GET</code>, <code>$_POST</code>, cookie, file, server thành một object Request; Kernel đặt object đó vào container để mọi nơi dùng chung.',
+ 'Gửi request tới router.',
+ 'Đọc session của người dùng.',
+ 'Ghi request vào log.'],
+['fw15','FormRequest có phải cùng object với Request gốc không?',
+ 'Không: Laravel tạo object mới bằng <code>FormRequest::createFrom()</code>, sao chép dữ liệu từ Request gốc.',
+ 'Có, FormRequest chỉ là type-hint khác của cùng một object.',
+ 'Không, FormRequest đọc lại trực tiếp từ <code>$_POST</code>.',
+ 'Có, nhưng chỉ khi request là JSON.'],
+['fw16','Thứ tự đúng của 6 bootstrapper trong HTTP Kernel?',
+ 'LoadEnvironmentVariables → LoadConfiguration → HandleExceptions → RegisterFacades → RegisterProviders → BootProviders',
+ 'LoadConfiguration → LoadEnvironmentVariables → RegisterFacades → HandleExceptions → BootProviders → RegisterProviders',
+ 'RegisterProviders → BootProviders → LoadEnvironmentVariables → LoadConfiguration → RegisterFacades → HandleExceptions',
+ 'HandleExceptions → LoadEnvironmentVariables → LoadConfiguration → RegisterProviders → RegisterFacades → BootProviders'],
+['fw16','Vì sao LoadEnvironmentVariables phải chạy trước LoadConfiguration?',
+ 'Vì các file config gọi <code>env()</code>, nên <code>.env</code> phải được nạp trước.',
+ 'Vì config cần Facade đã được đăng ký.',
+ 'Vì HandleExceptions cần đọc <code>.env</code>.',
+ 'Không có lý do, thứ tự tuỳ ý.'],
+['fw17','Middleware Priority dùng để làm gì?',
+ 'Không chạy gì; chỉ sắp lại thứ tự middleware của route (ví dụ <code>StartSession</code> luôn chạy trước <code>Authenticate</code>).',
+ 'Middleware chạy đầu tiên cho mọi request.',
+ 'Đặt mức ưu tiên CPU cho request.',
+ 'Gom nhiều middleware dưới một tên như <code>web</code>, <code>api</code>.'],
+['fw17','Ở Laravel 11 trở lên, middleware được khai báo ở đâu?',
+ 'Trong <code>bootstrap/app.php</code>, qua <code>withMiddleware()</code>; không còn <code>app/Http/Kernel.php</code>.',
+ 'Trong <code>app/Http/Kernel.php</code>.',
+ 'Trong <code>config/middleware.php</code>.',
+ 'Trong <code>RouteServiceProvider</code>.'],
+['fw18','Controller <code>return Product::create($data);</code>. Client nhận được gì?',
+ 'JsonResponse với status 201, vì model vừa được tạo (<code>wasRecentlyCreated</code>).',
+ 'JSON với status 200.',
+ 'HTML chứa chuỗi JSON, status 200.',
+ 'Lỗi, vì controller bắt buộc phải return Response.'],
+['fw18','Trong <code>prepareResponse()</code>, loại giá trị nào được xét đầu tiên?',
+ 'Giá trị implement <code>Responsable</code> (ví dụ API Resource): gọi <code>toResponse()</code> của nó.',
+ 'Mảng: đổi thành JsonResponse.',
+ 'Chuỗi: đổi thành Response HTML.',
+ 'View: render thành HTML.'],
+['fw19','Vì sao <code>terminate()</code> chạy được sau khi client đã nhận response trên PHP-FPM?',
+ '<code>send()</code> gọi <code>fastcgi_finish_request()</code>: xả hết buffer, gửi xong và báo Nginx là response đã kết thúc, còn script vẫn chạy tiếp.',
+ 'Vì <code>terminate()</code> chạy trong một tiến trình riêng.',
+ 'Vì <code>terminate()</code> được đẩy vào queue.',
+ 'Vì Nginx tự cắt kết nối sau một giây.'],
+['fw19','Lưu ý khi đặt việc nặng vào <code>terminate()</code> trên PHP-FPM?',
+ 'Worker FPM vẫn bận cho tới khi terminate xong, có thể chiếm hết <code>pm.max_children</code>; việc nặng nên đẩy vào queue.',
+ 'Không có vấn đề gì, vì client đã nhận response.',
+ '<code>terminate()</code> không được phép truy cập database.',
+ '<code>max_execution_time</code> không còn áp dụng.'],
+['fw20','Việc nào sau đây <code>Kernel::terminate()</code> KHÔNG làm?',
+ 'Gửi response về client.',
+ 'Gọi <code>terminate()</code> của middleware có method này.',
+ 'Chạy các callback đăng ký bằng <code>app()-&gt;terminating()</code>.',
+ 'Phát event <code>Terminating</code>.'],
+['fw21','<code>Model::shouldBeStrict()</code> bật những cơ chế nào của Eloquent?',
+ '<code>preventLazyLoading</code>, <code>preventSilentlyDiscardingAttributes</code> và <code>preventAccessingMissingAttributes</code>.',
+ 'Bật <code>strict_types</code> cho mọi file model.',
+ 'Bắt buộc mọi model phải khai báo <code>$fillable</code> và <code>$casts</code>.',
+ 'Chặn mọi query không dùng index.'],
+['fw21','Vì sao strict mode thường được bật trong <code>AppServiceProvider::boot()</code> với tham số <code>! $this-&gt;app-&gt;isProduction()</code>?',
+ '<code>boot()</code> chạy ở đầu mỗi request nên áp dụng cho mọi model; chỉ ném exception ở local/test để lộ lỗi sớm, còn production thì không làm sập trang (thay bằng ghi log).',
+ 'Vì strict mode chỉ hoạt động trong <code>boot()</code> và chỉ trên production.',
+ 'Vì <code>register()</code> chạy sau <code>boot()</code> nên đặt ở đó sẽ bị ghi đè.',
+ 'Để production ném exception cho người dùng thấy lỗi ngay.'],
+['fw21','Bật strict mode trên một dự án cũ đang chạy, cách làm hợp lý?',
+ 'Bật từng cái: <code>preventLazyLoading</code> trước (sửa bằng <code>with()</code>), rồi <code>preventSilentlyDiscardingAttributes</code> (thay <code>$request-&gt;all()</code> bằng <code>validated()</code>), rồi <code>preventAccessingMissingAttributes</code>; sạch lỗi mới gộp thành <code>shouldBeStrict()</code>.',
+ 'Bật <code>shouldBeStrict()</code> ngay trên production để tìm hết lỗi một lần.',
+ 'Bật cả ba cùng lúc ở local rồi tắt các test bị đỏ.',
+ 'Bắt đầu bằng <code>preventAccessingMissingAttributes</code> vì nó ít lỗi nhất.'],
+['fw21','Đã bật <code>preventAccessingMissingAttributes</code>. Đoạn nào ném <code>MissingAttributeException</code>?',
+ '<code>$u = User::select(\'id\', \'name\')-&gt;first(); $u-&gt;email;</code>',
+ '<code>$u = User::first(); $u-&gt;email;</code>',
+ '<code>$u = User::find(1); $u-&gt;posts;</code>',
+ '<code>User::create($request-&gt;validated());</code>'],
+['fw21','<code>DB::prohibitDestructiveCommands($this-&gt;app-&gt;isProduction())</code> trong <code>boot()</code> có tác dụng gì?',
+ 'Trên production, chặn các lệnh artisan phá dữ liệu như <code>db:wipe</code>, <code>migrate:fresh</code>, <code>migrate:refresh</code>, <code>migrate:reset</code>; ở local vẫn chạy bình thường.',
+ 'Chặn mọi câu <code>DELETE</code> và <code>DROP</code> mà code gửi tới database trên production.',
+ 'Chặn mọi lệnh <code>migrate</code> trên production, kể cả migrate thường khi deploy.',
+ 'Tự động backup database trước khi chạy migration.'],
+['fw21','Vì sao strict mode truyền <code>! isProduction()</code> còn <code>prohibitDestructiveCommands</code> lại truyền <code>isProduction()</code>?',
+ 'Strict mode muốn lộ lỗi sớm ở local/test mà không làm sập production; còn khoá lệnh phá DB chỉ cần trên production, ở local vẫn phải <code>migrate:fresh</code> thoải mái.',
+ 'Viết nhầm, cả hai đều nên truyền <code>isProduction()</code>.',
+ 'Vì <code>prohibitDestructiveCommands</code> chỉ hoạt động khi tham số là <code>true</code>, còn <code>shouldBeStrict</code> thì ngược lại.',
+ 'Để strict mode chạy trên production và khoá DB chạy ở local.'],
+['fw22','Bốn cách đăng ký <code>bind</code>, <code>singleton</code>, <code>scoped</code>, <code>instance</code> khác nhau ở điểm nào?',
+ 'Thời điểm tạo object và có dùng lại object hay tạo mới; cả bốn đều là ghi cách tạo object vào container.',
+ 'Chỗ lưu object: <code>bind</code> lưu trong DB, <code>singleton</code> lưu trong Redis, <code>scoped</code> lưu trong session.',
+ 'Chỉ khác cú pháp, kết quả resolve luôn giống nhau.',
+ '<code>bind</code> dùng cho interface, ba cách còn lại chỉ dùng cho class cụ thể.'],
+['fw22','<code>scoped</code> khác <code>singleton</code> thế nào?',
+ '<code>scoped</code> dùng chung một object trong một request/job và bị xoá khi bắt đầu request/job mới; <code>singleton</code> sống suốt vòng đời process.',
+ '<code>scoped</code> tạo object mới mỗi lần resolve.',
+ '<code>scoped</code> chỉ dùng được trong test.',
+ 'Không khác; <code>scoped</code> là tên mới của <code>singleton</code>.'],
+['fw22','Phát biểu nào đúng về PHP-FPM?',
+ 'PHP-FPM dùng lại process (worker) cho nhiều request, nhưng dọn sạch object và biến static sau mỗi request.',
+ 'Mỗi request tạo một process PHP hoàn toàn mới rồi huỷ đi.',
+ 'Một process xử lý nhiều request song song cùng lúc.',
+ 'Object và biến static được giữ lại giữa các request để tăng tốc.'],
+['fw22','Singleton giữ thông tin user hiện tại. Chạy ở đâu thì dễ bị lỗi đọc nhầm dữ liệu của user khác?',
+ 'Queue worker và Laravel Octane, vì process sống lâu và không dọn bộ nhớ giữa các job/request.',
+ 'PHP-FPM, vì mỗi request dùng chung một object cho mọi user.',
+ 'Chỉ khi chạy <code>php artisan serve</code>.',
+ 'Không ở đâu cả, vì singleton luôn được tạo lại cho mỗi user.'],
+['fw22','Service giữ dữ liệu theo từng request (user hiện tại, tenant) nên đăng ký thế nào để an toàn cả trên Octane và queue worker?',
+ '<code>scoped</code>: một object cho mỗi request/job, Laravel tự xoá khi bắt đầu request/job mới.',
+ '<code>singleton</code>, vì nhanh nhất.',
+ '<code>instance</code> với object tạo sẵn trong <code>register()</code>.',
+ 'Lưu vào biến static của class.'],
+['fw23','Contract trong Laravel là gì?',
+ 'Interface định nghĩa những gì một service phải làm; implementation là class cụ thể thực thi interface đó.',
+ 'Hợp đồng lao động lưu trong database của ứng dụng.',
+ 'Class abstract chứa sẵn toàn bộ logic của service.',
+ 'Tên gọi khác của Facade.'],
+['fw23','Vì sao type-hint <code>PaymentGateway</code> (interface) trong constructor mà chưa bind thì Laravel báo lỗi?',
+ 'Interface không khởi tạo được, nên container không biết tạo class nào; phải bind interface với implementation trong Service Provider.',
+ 'Vì type-hint interface trong constructor là sai cú pháp PHP.',
+ 'Vì container chỉ inject được Facade.',
+ 'Vì interface phải được khai báo trong <code>config/app.php</code>.'],
+['fw23','Dự án có <code>PaymentGateway</code> với hai implementation VNPay và Stripe. Muốn đổi cổng thanh toán cho toàn hệ thống, cần sửa gì?',
+ 'Chỉ sửa binding trong Service Provider; các class type-hint <code>PaymentGateway</code> không phải sửa.',
+ 'Sửa mọi chỗ <code>new StripeGateway()</code> trong code.',
+ 'Sửa constructor của mọi class dùng thanh toán.',
+ 'Đổi tên class <code>VnpayGateway</code> thành <code>StripeGateway</code>.'],
+['fw23','Hai checkout khác nhau cần hai cổng thanh toán khác nhau dù cùng type-hint <code>PaymentGateway</code>. Dùng gì?',
+ 'Contextual binding: <code>$this-&gt;app-&gt;when(DomesticCheckout::class)-&gt;needs(PaymentGateway::class)-&gt;give(VnpayGateway::class)</code>.',
+ 'Bind <code>PaymentGateway</code> hai lần, Laravel tự chọn.',
+ 'Dùng <code>singleton</code> cho cổng này và <code>bind</code> cho cổng kia.',
+ 'Không làm được, phải tạo hai interface khác nhau.'],
+['fw23','Khi nào nên dùng Contract (inject qua constructor) thay vì Facade?',
+ 'Khi muốn dependency lộ rõ ở constructor, như domain service, class lớn và đặc biệt là package không muốn phụ thuộc vào Facade của Laravel.',
+ 'Khi cần test, vì Facade không test được.',
+ 'Khi code chạy trong controller cho ngắn gọn.',
+ 'Không bao giờ, Facade luôn tốt hơn.'],
+['fw24','Từ Laravel 11, service provider tự viết được đăng ký ở đâu?',
+ 'Trong <code>bootstrap/providers.php</code> (một mảng trả về), thay cho mảng <code>providers</code> của <code>config/app.php</code>.',
+ 'Trong <code>app/Http/Kernel.php</code>.',
+ 'Laravel 11 tự phát hiện mọi provider, không cần đăng ký.',
+ 'Trong <code>composer.json</code>, mục <code>extra.laravel.providers</code>.'],
+['fw24','Sau khi nâng cấp lên Laravel 11 và thay <code>config/app.php</code> mới, app báo <code>Target [PaymentGateway] is not instantiable</code>. Nguyên nhân hay gặp nhất?',
+ 'Quên chuyển provider chứa binding sang <code>bootstrap/providers.php</code>, nên provider không được load và binding bị mất.',
+ 'Laravel 11 không còn hỗ trợ bind interface.',
+ 'Phải đổi <code>bind</code> thành <code>singleton</code> ở Laravel 11.',
+ 'Interface <code>PaymentGateway</code> phải chuyển vào thư mục <code>app/Contracts</code>.'],
+['fw24','Laravel 11 gộp RouteServiceProvider và AuthServiceProvider. Rate limiter, Gate và policy trước đây đặt ở đó giờ chuyển đi đâu?',
+ '<code>boot()</code> của <code>AppServiceProvider</code>; policy đúng quy ước tên (<code>PostPolicy</code> cho <code>Post</code>) thì được tự phát hiện.',
+ '<code>register()</code> của <code>AppServiceProvider</code>.',
+ 'File <code>routes/web.php</code>.',
+ 'Không cần chuyển, Laravel 11 tự đọc provider cũ dù đã xoá khỏi danh sách.'],
+['fw24','Ở Laravel 11+, muốn bỏ kiểm tra CSRF cho các route <code>webhook/*</code> thì làm thế nào?',
+ '<code>$middleware-&gt;validateCsrfTokens(except: [\'webhook/*\'])</code> trong <code>withMiddleware()</code> ở <code>bootstrap/app.php</code>.',
+ 'Sửa mảng <code>$except</code> trong <code>app/Http/Middleware/VerifyCsrfToken.php</code>.',
+ 'Xoá middleware <code>web</code> khỏi mọi route.',
+ 'Thêm <code>CSRF_DISABLED=true</code> vào <code>.env</code>.'],
+['fw24','Ở Laravel 11+, cái gì thay cho mảng <code>$routeMiddleware</code> trong <code>Kernel.php</code>?',
+ '<code>$middleware-&gt;alias([...])</code> trong <code>bootstrap/app.php</code>.',
+ '<code>$middleware-&gt;append([...])</code>.',
+ '<code>$middleware-&gt;web(append: [...])</code>.',
+ 'Mảng <code>middleware</code> trong <code>config/app.php</code>.'],
+['fw24','Listener đặt ở <code>app/Domain/Orders/Listeners</code> không được Laravel 11 tự phát hiện. Cách xử lý và lưu ý khi deploy?',
+ 'Khai báo thêm đường dẫn trong <code>-&gt;withEvents(discover: [...])</code> ở <code>bootstrap/app.php</code>; khi deploy chạy <code>event:cache</code> để không phải quét mỗi request.',
+ 'Chuyển listener vào <code>app/Http/Listeners</code>.',
+ 'Thêm listener vào <code>bootstrap/providers.php</code>.',
+ 'Chạy <code>route:cache</code> khi deploy là đủ.'],
+['fw25','Route group dùng để làm gì?',
+ 'Gom các route có chung thuộc tính (prefix URL, middleware, tiền tố tên, controller) để không lặp lại cấu hình trên từng route.',
+ 'Gộp nhiều route thành một URL duy nhất.',
+ 'Chạy nhiều route song song để tăng tốc.',
+ 'Cache route để không phải đọc file route mỗi request.'],
+['fw25','Group <code>prefix(\'admin\')-&gt;name(\'admin.\')</code> lồng bên trong có group <code>prefix(\'reports\')-&gt;name(\'reports.\')</code>, route <code>/sales</code> tên <code>sales</code>. URL và tên route cuối cùng?',
+ '<code>/admin/reports/sales</code>, tên <code>admin.reports.sales</code>.',
+ '<code>/reports/sales</code>, tên <code>reports.sales</code> (group trong ghi đè group ngoài).',
+ '<code>/admin/sales</code>, tên <code>admin.sales</code>.',
+ '<code>/sales</code>, tên <code>sales</code> (group lồng nhau không có tác dụng).'],
+['fw25','Lợi ích lớn nhất của named route là gì?',
+ 'Code tham chiếu route bằng tên (<code>route(\'...\')</code>, <code>redirect()-&gt;route()</code>), nên đổi URL chỉ cần sửa ở file route.',
+ 'Route có tên chạy nhanh hơn route không tên.',
+ 'Bắt buộc phải có tên thì middleware mới chạy.',
+ 'Tên route giúp SEO tốt hơn.'],
+['fw25','<code>Route::resource(\'posts\', PostController::class)</code> sinh ra gì?',
+ '7 route chuẩn REST (index, create, store, show, edit, update, destroy) map với 7 method trong controller, kèm tên route như <code>posts.index</code>.',
+ 'Một route duy nhất <code>/posts</code> xử lý mọi method HTTP.',
+ '4 route CRUD: create, read, update, delete.',
+ 'Tự sinh cả model, migration và view cho posts.'],
+['fw25','<code>Route::apiResource()</code> khác <code>Route::resource()</code> thế nào?',
+ 'Bỏ hai route <code>create</code> và <code>edit</code> (trang form HTML), còn 5 route cho API.',
+ 'Tự thêm middleware <code>auth:sanctum</code>.',
+ 'Trả về JSON thay vì view cho cả 7 route.',
+ 'Không khác, chỉ là tên gọi cho route trong <code>api.php</code>.'],
+['fw25','<code>scopeBindings()</code> trên route <code>/users/{user}/posts/{post}</code> có tác dụng gì?',
+ 'Route model binding lồng nhau: chỉ tìm <code>post</code> thuộc đúng <code>user</code> trên URL, không thì trả 404.',
+ 'Giới hạn tham số chỉ được là số.',
+ 'Gắn route vào subdomain của user.',
+ 'Cache kết quả truy vấn user và post.'],
+['fw26','API Resource trong Laravel là gì?',
+ 'Lớp chuyển đổi giữa model và JSON trả ra: quy định field nào trả, relation nào trả khi đã load, field nào có điều kiện.',
+ 'Controller dành riêng cho API.',
+ 'Middleware kiểm tra token API.',
+ 'File cấu hình route của API.'],
+['fw26','Vì sao không nên <code>return $user;</code> (model) trực tiếp trong API?',
+ 'Trả mọi cột (dễ lộ field nhạy cảm nếu quên <code>$hidden</code>) và JSON dính chặt với cấu trúc DB, đổi tên cột là vỡ client.',
+ 'Vì Laravel không chuyển được model thành JSON.',
+ 'Vì return model luôn trả status 500.',
+ 'Vì model chỉ trả được dạng XML.'],
+['fw26','Trong <code>toArray()</code> của API Resource, <code>$this-&gt;whenLoaded(\'author\')</code> làm gì?',
+ 'Chỉ trả relation <code>author</code> khi đã được eager load, tránh gây thêm query N+1 ngầm.',
+ 'Luôn load relation <code>author</code> rồi trả ra.',
+ 'Chờ cho tới khi author được tạo trong DB.',
+ 'Chỉ trả author khi user đã đăng nhập.'],
+['fw26','Muốn field <code>cost_price</code> chỉ hiện với admin trong API Resource, dùng gì?',
+ '<code>$this-&gt;when($request-&gt;user()?-&gt;isAdmin(), $this-&gt;cost_price)</code>',
+ '<code>$this-&gt;whenLoaded(\'cost_price\')</code>',
+ 'Thêm <code>cost_price</code> vào <code>$hidden</code> của model.',
+ 'Tạo hai bảng riêng cho admin và user.'],
+['fw27','Route model binding giúp gì?',
+ 'Laravel tự lấy model từ tham số URL theo type-hint, không cần gọi <code>findOrFail</code> bằng tay; không tìm thấy thì tự trả 404.',
+ 'Tự động lưu model vào database sau mỗi request.',
+ 'Gắn route vào một model để cache kết quả query.',
+ 'Tự tạo bản ghi mới nếu không tìm thấy.'],
+['fw27','Route <code>/posts/{post}</code>, nhưng method controller viết <code>show(Post $article)</code>. Chuyện gì xảy ra?',
+ 'Laravel không bind vì tên không khớp; <code>$article</code> là một model rỗng, không báo lỗi.',
+ 'Laravel vẫn tìm đúng post theo id.',
+ 'Laravel báo lỗi 500 ngay.',
+ 'Laravel trả 404.'],
+['fw27','<code>{post:slug}</code> trên route khác override <code>getRouteKeyName()</code> trả về <code>\'slug\'</code> thế nào?',
+ '<code>{post:slug}</code> chỉ áp dụng cho route đó; <code>getRouteKeyName()</code> áp dụng toàn cục cho mọi route của model và cả <code>route(\'posts.show\', $post)</code>.',
+ 'Không khác gì nhau.',
+ '<code>{post:slug}</code> áp dụng toàn cục, <code>getRouteKeyName()</code> chỉ áp cho một route.',
+ '<code>getRouteKeyName()</code> chỉ có tác dụng khi gọi <code>Route::bind()</code>.'],
+['fw27','Model đã override <code>getRouteKeyName()</code> thành <code>slug</code>, nhưng trang admin cần tìm theo id. Làm sao?',
+ 'Ghi rõ <code>{post:id}</code> ở route của trang admin.',
+ 'Xoá <code>getRouteKeyName()</code> đi vì không thể dùng cùng lúc.',
+ 'Tạo model thứ hai cho admin.',
+ 'Dùng <code>Route::bind</code> cho mọi route của model.'],
+['fw27','Khi tìm model theo slug, điều kiện bắt buộc với cột slug là gì?',
+ 'Cột slug phải unique, nếu không có thể lấy nhầm bản ghi.',
+ 'Cột slug phải là khoá chính.',
+ 'Cột slug phải có kiểu INT.',
+ 'Không có điều kiện gì.'],
+['fw27','Route <code>/categories/{category}</code> type-hint enum <code>Category</code> (case <code>fruits</code>, <code>people</code>). Gọi <code>/categories/abc</code> thì sao, và enum binding có thay cho <code>validate()</code> không?',
+ 'Trả 404; enum binding chỉ áp cho tham số URL, dữ liệu gửi lên vẫn phải validate (có thể dùng <code>Rule::enum</code>).',
+ 'Trả 422 với lỗi validation; nên không cần <code>validate()</code> nữa.',
+ '<code>$category</code> là <code>null</code>, controller vẫn chạy.',
+ 'Laravel tự thêm case <code>abc</code> vào enum.'],
+['fw27','Khi nào thật sự cần explicit binding (<code>Route::model</code>/<code>Route::bind</code>)?',
+ 'Khi tên tham số không khớp tên model, hoặc logic tìm kiếm phức tạp (ví dụ chỉ tìm bài đã publish).',
+ 'Với mọi route, vì implicit binding không an toàn.',
+ 'Khi muốn tìm theo khoá chính id.',
+ 'Khi model có soft delete.'],
+
+// ---------- MySQL ----------
+['db1','Có composite index <code>(a, b, c)</code>. Điều kiện nào dùng được index?',
+ '<code>WHERE a = 1 AND b = 2</code>',
+ '<code>WHERE b = 2 AND c = 3</code>',
+ '<code>WHERE c = 3</code>',
+ '<code>WHERE b = 2</code>'],
+['db2','Trong kết quả EXPLAIN, dấu hiệu nào cho thấy query đang quét toàn bảng?',
+ '<code>type = ALL</code> và <code>rows</code> rất lớn.',
+ '<code>type = const</code>.',
+ '<code>Extra: Using index</code>.',
+ 'Cột <code>key</code> có tên index.'],
+['db3','Covering index là gì?',
+ 'Index chứa đủ mọi cột query cần, nên MySQL đọc từ index mà không phải quay lại bảng (<code>Using index</code>).',
+ 'Index phủ toàn bộ các cột của bảng.',
+ 'Index tự tạo cho khoá ngoại.',
+ 'Index FULLTEXT dùng cho cột văn bản.'],
+['db4','InnoDB mặc định dùng mức isolation nào?',
+ 'REPEATABLE READ',
+ 'READ COMMITTED',
+ 'READ UNCOMMITTED',
+ 'SERIALIZABLE'],
+['db5','Cách giảm deadlock khi nhiều transaction cùng cập nhật một nhóm bản ghi?',
+ 'Khoá, cập nhật bản ghi theo cùng một thứ tự; giữ transaction ngắn; có index phù hợp; retry khi gặp deadlock.',
+ 'Tăng <code>innodb_lock_wait_timeout</code> thật lớn.',
+ 'Bỏ transaction đi.',
+ 'Chuyển sang MyISAM để tránh khoá dòng.'],
+['db6','Trừ tồn kho bằng pessimistic locking làm thế nào?',
+ 'Trong transaction, <code>SELECT … FOR UPDATE</code> dòng sản phẩm, kiểm tra tồn kho rồi mới trừ.',
+ 'Đọc tồn kho, trừ trong PHP rồi <code>UPDATE</code> mà không khoá.',
+ 'Thêm cột <code>version</code> và kiểm tra khi update.',
+ 'Dùng <code>LOCK TABLES</code> cho toàn bộ database.'],
+['db7','Tối ưu một query chậm, bước đầu tiên nên là gì?',
+ 'Xác định đúng query bằng slow query log hoặc APM, rồi chạy EXPLAIN để xem kế hoạch thực thi.',
+ 'Thêm index cho mọi cột xuất hiện trong WHERE.',
+ 'Nâng cấp cấu hình server.',
+ 'Viết lại query bằng Eloquent.'],
+['db8','Vì sao <code>LIMIT 20 OFFSET 1000000</code> chậm, và nên thay bằng gì?',
+ 'MySQL vẫn phải đọc rồi bỏ 1.000.000 dòng; dùng phân trang keyset: <code>WHERE id &gt; :last_id ORDER BY id LIMIT 20</code>.',
+ 'Vì LIMIT không dùng được index; thay bằng <code>SELECT *</code> rồi cắt trong PHP.',
+ 'Vì OFFSET khoá bảng; thay bằng <code>SQL_CALC_FOUND_ROWS</code>.',
+ 'Chỉ chậm với MyISAM; chuyển sang InnoDB là hết.'],
+['db9','Khác biệt chính giữa InnoDB và MyISAM?',
+ 'InnoDB có transaction, khoá dòng và khoá ngoại; MyISAM khoá cả bảng và không có transaction.',
+ 'MyISAM có transaction, InnoDB thì không.',
+ 'InnoDB khoá cả bảng, MyISAM khoá dòng.',
+ 'Hai engine giống nhau, chỉ khác định dạng file.'],
+['db10','Khi nào chấp nhận phi chuẩn hoá?',
+ 'Khi cần tối ưu đọc (lưu sẵn tổng tiền, số bình luận, snapshot giá trong <code>order_items</code>) và chấp nhận chi phí giữ dữ liệu đồng bộ.',
+ 'Luôn luôn, vì chuẩn hoá làm chậm hệ thống.',
+ 'Chỉ khi bảng có ít hơn 100 dòng.',
+ 'Không bao giờ.'],
+['db11','Điều kiện nào làm MySQL KHÔNG dùng được index trên cột <code>created_at</code>?',
+ '<code>WHERE YEAR(created_at) = 2024</code> (bọc cột trong hàm).',
+ '<code>WHERE created_at &gt;= \'2024-01-01\'</code>',
+ '<code>WHERE created_at BETWEEN \'2024-01-01\' AND \'2024-12-31\'</code>',
+ '<code>ORDER BY created_at DESC LIMIT 10</code>'],
+['db12','Tải đọc tăng mạnh, tải ghi ít. Bước mở rộng hợp lý đầu tiên?',
+ 'Replication: thêm replica và tách đọc/ghi, chú ý độ trễ của replica.',
+ 'Sharding ngay theo <code>user_id</code>.',
+ 'Chuyển toàn bộ bảng sang MyISAM.',
+ 'Tắt binlog để giảm tải.'],
+['db13','Kiểu dữ liệu nào phù hợp để lưu số tiền?',
+ '<code>DECIMAL(15,2)</code>, hoặc số nguyên theo đơn vị nhỏ nhất (cent, yên).',
+ '<code>FLOAT</code>',
+ '<code>DOUBLE</code>',
+ '<code>VARCHAR</code>'],
+['db14','Viết SQL lấy top 5 sản phẩm theo doanh thu 30 ngày. Phần nào là bắt buộc?',
+ 'JOIN <code>orders</code>/<code>order_items</code>, lọc 30 ngày và đơn đã thanh toán, <code>GROUP BY</code> sản phẩm, <code>ORDER BY SUM(qty * price) DESC LIMIT 5</code>.',
+ '<code>ORDER BY price DESC LIMIT 5</code> trên bảng <code>products</code>.',
+ '<code>COUNT(*)</code> số đơn rồi <code>LIMIT 5</code>, không cần <code>GROUP BY</code>.',
+ 'Dùng <code>HAVING</code> thay cho <code>WHERE</code> để lọc 30 ngày, không cần JOIN.'],
+
+// ---------- Hiệu năng & kiến trúc ----------
+['perf1','Một trang đột nhiên chậm. Cách điều tra hợp lý?',
+ 'Đo trước: xem APM, log, Telescope để biết chậm ở đâu (query, API ngoài, CPU), đối chiếu với thay đổi gần nhất, rồi mới sửa.',
+ 'Thêm cache cho toàn trang ngay lập tức.',
+ 'Tăng RAM cho server.',
+ 'Viết lại trang bằng framework khác.'],
+['perf2','Tầng cache nào giúp PHP không phải biên dịch lại file mỗi request?',
+ 'OPcache.',
+ 'Redis.',
+ 'CDN.',
+ 'Cache của trình duyệt.'],
+['perf3','Redis có gì mà Memcached không có?',
+ 'Nhiều kiểu dữ liệu (list, set, sorted set, hash), lưu xuống đĩa và replication; dùng được cho queue, rate limit, lock.',
+ 'Redis chỉ lưu được chuỗi.',
+ 'Redis không hỗ trợ TTL.',
+ 'Redis chạy đa luồng nên luôn nhanh hơn trong mọi trường hợp.'],
+['perf4','Để chạy nhiều server ứng dụng sau load balancer, cần làm gì?',
+ 'Làm ứng dụng stateless: session, cache, lock đưa ra Redis hoặc DB; file upload lên S3; queue dùng chung.',
+ 'Lưu session dạng file trên từng server.',
+ 'Bật sticky session là đủ cho mọi trường hợp.',
+ 'Mỗi server một database riêng.'],
+['perf5','Giới hạn 60 request mỗi phút cho API trong Laravel thế nào?',
+ 'Middleware <code>throttle</code> với <code>RateLimiter::for()</code>, đếm theo user/IP trong cache (Redis), vượt thì trả 429.',
+ 'Gọi <code>sleep(1)</code> trong mỗi request.',
+ 'Chỉ giới hạn ở frontend.',
+ 'Đếm bằng biến static trong controller.'],
+
+// ---------- E-commerce & Stripe ----------
+['ec1','Vì sao <code>order_items</code> cần lưu lại tên và giá sản phẩm tại thời điểm mua?',
+ 'Vì giá và tên sản phẩm có thể đổi sau này; đơn hàng phải giữ đúng snapshot lúc mua.',
+ 'Để khỏi phải tạo khoá ngoại.',
+ 'Để tìm kiếm sản phẩm nhanh hơn.',
+ 'Vì MySQL không JOIN được với bảng <code>products</code>.'],
+['ec2','Flash sale 1.000 sản phẩm, 50.000 người cùng mua. Cách chống bán vượt tồn kho?',
+ 'Trừ tồn kho nguyên tử: <code>UPDATE … SET stock = stock - 1 WHERE id = ? AND stock &gt; 0</code> (hoặc <code>DECR</code> trên Redis), rồi kiểm tra số dòng bị ảnh hưởng.',
+ 'SELECT tồn kho, nếu còn thì trừ trong PHP rồi UPDATE.',
+ 'Cache số tồn kho 5 phút để giảm tải DB.',
+ 'Kiểm tra tồn kho bằng JavaScript phía client.'],
+['ec3','Trong luồng PaymentIntent của Stripe, khi nào đánh dấu đơn hàng đã thanh toán?',
+ 'Khi nhận webhook <code>payment_intent.succeeded</code> đã xác thực chữ ký.',
+ 'Khi client được redirect về trang thành công.',
+ 'Ngay khi tạo PaymentIntent.',
+ 'Khi người dùng bấm nút Thanh toán.'],
+['ec4','Xử lý webhook Stripe an toàn cần gì?',
+ 'Xác thực chữ ký <code>Stripe-Signature</code>, xử lý idempotent theo event id, trả 2xx nhanh và đẩy việc nặng vào queue.',
+ 'Chỉ cần kiểm tra IP gửi đến.',
+ 'Xử lý xong hết rồi mới trả response, dù mất cả phút.',
+ 'Không cần chống trùng vì Stripe không bao giờ gửi lại event.'],
+['ec5','Với subscription của Stripe, event nào báo gia hạn thất bại cần xử lý?',
+ '<code>invoice.payment_failed</code> (kèm theo dõi <code>customer.subscription.updated</code>/<code>deleted</code>).',
+ '<code>charge.refunded</code>',
+ '<code>payment_intent.created</code>',
+ '<code>checkout.session.completed</code>'],
+['ec6','Tính tiền trong PHP tránh sai số thế nào?',
+ 'Lưu và tính bằng số nguyên theo đơn vị nhỏ nhất (hoặc BCMath, thư viện Money); chỉ định dạng khi hiển thị.',
+ 'Dùng float và <code>round()</code> ở mỗi bước.',
+ 'Lưu dạng chuỗi rồi ép về float khi tính.',
+ 'Gọi <code>intval()</code> trên kết quả float.'],
+['ec7','Quản lý trạng thái đơn hàng thế nào cho chặt chẽ?',
+ 'State machine: định nghĩa rõ các chuyển trạng thái hợp lệ (pending → paid → shipped…), chặn chuyển sai và ghi lịch sử.',
+ 'Cho phép admin sửa status tự do.',
+ 'Lưu trạng thái đơn trong session.',
+ 'Mỗi trạng thái một bảng riêng.'],
+['ec8','Giỏ hàng của khách chưa đăng nhập xử lý thế nào khi họ đăng nhập?',
+ 'Lưu giỏ theo session/cookie (hoặc bảng carts với token); khi đăng nhập gộp vào giỏ của user, cộng số lượng và kiểm tra lại tồn kho, giá.',
+ 'Xoá giỏ của khách khi đăng nhập.',
+ 'Không cho thêm vào giỏ khi chưa đăng nhập.',
+ 'Ghi đè giỏ của user bằng giỏ của khách mà không kiểm tra.'],
+
+// ---------- Bảo mật ----------
+['sec1','Cách chống SQL injection đúng?',
+ 'Prepared statement, binding tham số (Eloquent, Query Builder, PDO); whitelist khi nhận tên cột cho ORDER BY.',
+ 'Gọi <code>addslashes()</code> cho mọi input.',
+ 'Ẩn thông báo lỗi SQL.',
+ 'Chỉ validate bằng JavaScript.'],
+['sec2','Trong Blade, cách in nào có nguy cơ XSS với nội dung người dùng nhập?',
+ '<code>{!! $comment !!}</code>',
+ '<code>{{ $comment }}</code>',
+ '<code>{{ e($comment) }}</code>',
+ '<code>{{ Str::limit($comment, 100) }}</code>'],
+['sec3','Laravel chống CSRF thế nào?',
+ 'Middleware kiểm tra CSRF so token trong form (<code>@csrf</code>) hoặc header với token trong session.',
+ 'Kiểm tra header Referer.',
+ 'Mã hoá mật khẩu bằng bcrypt.',
+ 'Dùng HTTPS là đủ.'],
+['sec4','Lưu mật khẩu người dùng đúng cách?',
+ '<code>password_hash()</code> (bcrypt/argon2, <code>Hash::make</code>) và kiểm tra bằng <code>password_verify()</code>.',
+ 'md5 cộng salt.',
+ 'sha256.',
+ '<code>encrypt()</code> để giải mã khi cần.'],
+['sec5','Mass assignment là gì?',
+ 'Gán hàng loạt dữ liệu request vào model khiến người dùng sửa được cột không mong muốn (như <code>is_admin</code>); chặn bằng <code>$fillable</code>/<code>$guarded</code> và <code>validated()</code>.',
+ 'Insert nhiều dòng một lúc làm chậm DB.',
+ 'Gán quyền cho nhiều user cùng lúc.',
+ 'Lỗi khi update nhiều model trong vòng lặp.'],
+['sec6','Xử lý upload file an toàn?',
+ 'Validate MIME, đuôi file và dung lượng ở server; đổi tên ngẫu nhiên; lưu ngoài webroot hoặc trên S3; không cho thực thi.',
+ 'Kiểm tra đuôi file bằng JavaScript.',
+ 'Giữ nguyên tên file gốc để dễ tìm.',
+ 'Lưu trong <code>public/</code> để tải nhanh hơn.'],
+['sec7','Mục nào thuộc OWASP Top 10?',
+ 'Broken Access Control, ví dụ đổi id trên URL là xem được đơn hàng của người khác.',
+ 'Query database chậm.',
+ 'Rò rỉ bộ nhớ.',
+ 'Thiếu unit test.'],
+['sec8','Cờ cookie nào ngăn JavaScript đọc cookie session?',
+ '<code>HttpOnly</code>',
+ '<code>Secure</code>',
+ '<code>SameSite=Lax</code>',
+ '<code>Domain</code>'],
+['sec9','Lỗi "Headers already sent" thường do đâu?',
+ 'Đã có output gửi ra (echo, khoảng trắng hoặc BOM trước <code>&lt;?php</code>) trước khi gọi <code>header()</code> hay đặt cookie.',
+ 'Header quá dài.',
+ 'Gọi <code>header()</code> hai lần.',
+ 'Thiếu <code>exit</code> sau khi redirect.'],
+['sec10','Luật giới hạn tần suất được định nghĩa và áp vào route theo cách nào?',
+ 'Định nghĩa bằng <code>RateLimiter::for(\'tên\', ...)</code> trong <code>AppServiceProvider::boot()</code>, rồi gắn vào route bằng middleware <code>throttle:tên</code>.',
+ 'Viết vòng lặp đếm request trong từng controller.',
+ 'Khai báo trong <code>.env</code>, Laravel tự áp cho mọi route.',
+ 'Định nghĩa trong <code>register()</code> và gọi <code>RateLimiter::hit()</code> trong model.'],
+['sec10','Luật login dùng <code>Limit::perMinute(5)-&gt;by($r-&gt;input(\'email\') . $r-&gt;ip())</code>. Vì sao đếm theo email cộng IP?',
+ 'Chặn dò mật khẩu của từng tài khoản, mà không khoá chung mọi người dùng chung một IP (văn phòng, NAT).',
+ 'Để đếm tổng số lần đăng nhập của cả hệ thống.',
+ 'Để lưu email và mật khẩu vào cache cho lần đăng nhập sau.',
+ 'Vì <code>by()</code> bắt buộc phải có email.'],
+['sec10','Từ Laravel 11, luật <code>api</code> có tự áp dụng cho mọi route API không?',
+ 'Không; phải bật rõ ràng bằng <code>$middleware-&gt;throttleApi()</code> trong <code>bootstrap/app.php</code> (hoặc gắn <code>throttle:api</code> cho route).',
+ 'Có, mọi route trong <code>routes/api.php</code> luôn tự bị giới hạn 60 request/phút.',
+ 'Có, nhưng chỉ khi chạy trên production.',
+ 'Không, Laravel 11 đã bỏ hẳn rate limiting.'],
+['sec10','Luật <code>export</code> trả về mảng <code>[Limit::perMinute(2), Limit::perDay(20)]</code>. Nghĩa là gì?',
+ 'Áp cả hai cùng lúc: vượt bất kỳ giới hạn nào cũng bị trả 429.',
+ 'Chỉ áp giới hạn đầu tiên, giới hạn sau bị bỏ qua.',
+ 'Laravel chọn ngẫu nhiên một giới hạn cho mỗi request.',
+ 'Cộng lại thành 22 request mỗi ngày.'],
+
+// ---------- Git & CI/CD ----------
+['ops1','Merge khác rebase thế nào?',
+ 'Merge giữ lịch sử và tạo merge commit; rebase viết lại commit lên đầu nhánh đích cho lịch sử thẳng; không rebase nhánh đã push dùng chung.',
+ 'Rebase giữ nguyên hash của commit.',
+ 'Merge xoá nhánh nguồn.',
+ 'Không khác, chỉ khác tên lệnh.'],
+['ops2','Một commit lỗi đã push lên nhánh chung. Hoàn tác an toàn bằng cách nào?',
+ '<code>git revert</code>: tạo commit mới đảo ngược thay đổi, không viết lại lịch sử.',
+ '<code>git reset --hard</code> rồi force push.',
+ '<code>git cherry-pick</code> commit lỗi.',
+ 'Xoá nhánh rồi tạo lại.'],
+['ops3','Pipeline CI cho dự án Laravel thường chạy gì trước khi deploy?',
+ 'Cài dependency, lint/PHPStan, chạy test, build asset; chỉ deploy khi tất cả đều xanh.',
+ 'Deploy trước rồi test trên production.',
+ 'Chạy <code>migrate:fresh</code> trên production.',
+ 'Chỉ chạy <code>composer update</code>.'],
+['ops4','Lợi ích chính của Docker trong phát triển?',
+ 'Môi trường giống nhau giữa các máy và production (cùng phiên bản PHP, MySQL, Redis), dựng nhanh bằng docker compose.',
+ 'Làm code PHP chạy nhanh gấp đôi.',
+ 'Thay thế được Git.',
+ 'Không cần viết test nữa.'],
+['ops5','Khi review code, nên ưu tiên điều gì?',
+ 'Tính đúng, bảo mật, hiệu năng (N+1, index), test, khả năng đọc và bảo trì; góp ý cụ thể, tôn trọng.',
+ 'Chỉ soi format code.',
+ 'Yêu cầu viết đúng phong cách cá nhân của mình.',
+ 'Approve thật nhanh để không chặn team.'],
+
+// ---------- Tài liệu & dự án Nhật ----------
+['doc1','Basic Design (基本設計) khác Detail Design (詳細設計) thế nào?',
+ 'BD mô tả hệ thống làm gì, nhìn từ phía khách hàng (màn hình, chức năng, DB mức logic); DD mô tả làm thế nào, cho lập trình viên (class, xử lý, SQL).',
+ 'BD dành cho lập trình viên, DD dành cho khách hàng.',
+ 'BD là tài liệu test, DD là tài liệu yêu cầu.',
+ 'Hai tài liệu giống nhau, chỉ khác ngôn ngữ viết.'],
+['doc2','Mục nào thường có trong tài liệu Basic Design?',
+ 'Danh sách và layout màn hình, luồng màn hình, danh sách chức năng, thiết kế DB mức logic, interface với hệ thống ngoài.',
+ 'Chi tiết từng method và từng câu SQL.',
+ 'Kết quả unit test.',
+ 'Mã nguồn.'],
+['doc3','Mục nào thuộc Detail Design?',
+ 'Xử lý chi tiết của từng chức năng: class/method, logic, câu SQL, validate, xử lý lỗi.',
+ 'Báo giá và lịch dự án.',
+ 'Yêu cầu nghiệp vụ của khách.',
+ 'Hợp đồng.'],
+['doc4','Đặc điểm khi làm dự án với khách hàng Nhật?',
+ 'Chú trọng tài liệu và chất lượng, báo cáo thường xuyên (報連相: báo cáo, liên lạc, trao đổi), đặt câu hỏi Q&amp;A sớm khi chưa rõ.',
+ 'Không cần tài liệu, ưu tiên code nhanh.',
+ 'Chỉ báo cáo khi đã xong việc.',
+ 'Tự quyết khi spec chưa rõ để không làm phiền khách.'],
+['doc5','Spec không rõ ràng hoặc mâu thuẫn, nên làm gì?',
+ 'Ghi câu hỏi vào Q&amp;A list, đề xuất phương án kèm ảnh hưởng, chờ xác nhận và ghi lại quyết định.',
+ 'Tự đoán và code luôn.',
+ 'Dừng việc cho tới khi khách tự phát hiện.',
+ 'Làm theo cách dễ nhất cho dev.'],
+['doc6','Tài liệu API tốt nên có gì?',
+ 'Endpoint, method, tham số, ví dụ request/response, mã lỗi, cách xác thực; nên sinh từ OpenAPI/Swagger và cập nhật cùng code.',
+ 'Chỉ danh sách URL.',
+ 'Copy mã nguồn controller vào tài liệu.',
+ 'Viết một lần lúc đầu dự án, không cần cập nhật.'],
+
+// ---------- Hành vi ----------
+['beh1','Phần giới thiệu bản thân khoảng 2 phút nên tập trung vào gì?',
+ 'Kinh nghiệm liên quan tới JD (PHP/Laravel, e-commerce), 1–2 thành tựu có số liệu, và vì sao bạn hợp vị trí.',
+ 'Kể toàn bộ quá trình học từ phổ thông.',
+ 'Đọc lại CV từng dòng.',
+ 'Chủ yếu nói về sở thích cá nhân.'],
+['beh2','Kể về dự án tâm đắc nhất, cấu trúc nào hiệu quả?',
+ 'STAR: bối cảnh, nhiệm vụ của bạn, hành động cụ thể (kỹ thuật, trade-off), kết quả có số liệu.',
+ 'Liệt kê các công nghệ đã dùng.',
+ 'Nói về thành tích của cả team, không nêu vai trò của mình.',
+ 'Tập trung vào khó khăn do người khác gây ra.'],
+['beh3','Kể về lỗi nghiêm trọng trên production, điều quan trọng nhất cần thể hiện?',
+ 'Khắc phục nhanh (rollback/hotfix), tìm nguyên nhân gốc, và biện pháp phòng ngừa (test, monitoring, postmortem).',
+ 'Nhấn mạnh lỗi không phải do mình.',
+ 'Sửa trực tiếp trên server mà không báo ai.',
+ 'Khẳng định mình chưa bao giờ gặp lỗi production.'],
+['beh4','Bất đồng ý kiến kỹ thuật với leader, xử lý thế nào là tốt?',
+ 'Trình bày lý do bằng dữ liệu hoặc PoC, lắng nghe, cùng chốt; khi đã quyết thì làm hết mình (disagree and commit).',
+ 'Cứ làm theo ý mình.',
+ 'Im lặng làm theo dù thấy sai.',
+ 'Báo ngay lên cấp cao hơn.'],
+['beh5','Trả lời câu "vì sao muốn rời công ty hiện tại" thế nào?',
+ 'Tích cực, hướng tới tương lai: muốn thử thách và kỹ năng mà vị trí này có (e-commerce, dự án Nhật), không nói xấu công ty cũ.',
+ 'Kể chi tiết các vấn đề với sếp cũ.',
+ 'Chỉ nói là vì lương.',
+ 'Nói là chưa biết, muốn thử.'],
+['beh6','Trả lời câu hỏi về điểm yếu thế nào?',
+ 'Nêu một điểm yếu thật, không chí mạng với vị trí, kèm việc bạn đang làm để cải thiện.',
+ '"Tôi quá cầu toàn", không kèm ví dụ.',
+ '"Tôi không có điểm yếu."',
+ 'Nêu điểm yếu ở đúng kỹ năng cốt lõi của vị trí.'],
+['beh7','Khi được hỏi mức lương mong muốn, trả lời thế nào là hợp lý?',
+ 'Đưa một khoảng lương dựa trên khảo sát thị trường và kinh nghiệm, linh hoạt theo tổng đãi ngộ.',
+ '"Tuỳ công ty."',
+ 'Một con số thật cao để còn thương lượng.',
+ 'Bằng đúng lương hiện tại.'],
+['beh8','Câu trả lời thuyết phục nhất về cách cập nhật công nghệ?',
+ 'Nêu nguồn cụ thể (changelog Laravel/PHP, Laracasts, blog kỹ thuật) kèm ví dụ đã áp dụng vào dự án.',
+ 'Đọc tin công nghệ trên mạng xã hội.',
+ 'Chờ công ty tổ chức đào tạo.',
+ 'Khi nào cần thì học.'],
+['beh9','Deadline gấp mà phát sinh thêm task, nên làm gì?',
+ 'Báo sớm, đánh giá ảnh hưởng, cùng PM/khách ưu tiên lại phạm vi hoặc dời mốc; ước lượng có buffer và chia nhỏ task.',
+ 'Âm thầm làm thêm giờ, không báo ai.',
+ 'Bỏ qua test để kịp hạn.',
+ 'Từ chối task mới.']
+];
+
+const CARD = {}; const cnt = {};
+for (const [t,l,q,a,c] of RAW){ cnt[t]=(cnt[t]||0)+1; const k=t+cnt[t]; CARD[k]={k,t,l,src:q,a,c}; }
+const Q = []; const per = {};
+for (const [k,q,...o] of MCQ){
+ const cd=CARD[k]; if(!cd||o.length!==4){console.error('MCQ lỗi:',k,q);continue}
+ per[k]=(per[k]||0)+1;
+ Q.push({id:per[k]===1?k:k+'-'+per[k],t:cd.t,l:cd.l,q,o,k,src:cd.src,a:cd.a,c:cd.c});
+}
+Object.keys(CARD).forEach(k=>{if(!per[k])console.warn('Thẻ chưa có câu trắc nghiệm:',k,CARD[k].src)});
 const byId = Object.fromEntries(Q.map(x=>[x.id,x]));
 
 const JD = [
@@ -1242,7 +2800,7 @@ const JD = [
  ['CI/CD và Git','Nice to have',['ops']],
  ['Bảo mật ứng dụng web','Nice to have',['sec']],
  ['Dự án thị trường Nhật','Nice to have',['doc']],
- ['Stripe PHP','Nice to have',['ec'],q=>/Stripe|webhook|subscription|tiền/i.test(q.q)],
+ ['Stripe PHP','Nice to have',['ec'],q=>/Stripe|webhook|subscription|tiền/i.test(q.src+' '+q.q)],
  ['Kỹ năng mềm & kinh nghiệm','Phỏng vấn',['beh']]
 ];
 
@@ -1264,6 +2822,21 @@ const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const answerHTML=x=>'<ul>'+x.a.map(b=>'<li>'+b+'</li>').join('')+'</ul>'+(x.c?'<pre><code>'+esc(x.c)+'</code></pre>':'');
 const meta=x=>'<span class="tag">'+T[x.t]+'</span><span class="lvl">'+LV[x.l]+'</span>';
+// order: thứ tự hiển thị (chỉ số gốc, 0 = đáp án đúng); pick: chỉ số gốc đã chọn, -1 = không chọn, null = chưa trả lời
+const LET='ABCD';
+const ord=()=>shuffle([0,1,2,3]);
+function optsHTML(x,order,pick,sel){
+ const done=pick!=null;
+ return '<div class="opts">'+order.map((oi,i)=>{
+  let cls='opt';
+  if(done){if(oi===0)cls+=' ok';else if(oi===pick)cls+=' bad'}
+  else if(sel===oi)cls+=' sel';
+  return '<button class="'+cls+'" data-o="'+oi+'"'+(done?' disabled':'')+(sel!=null&&!done?' aria-pressed="'+(sel===oi)+'"':'')+'><b>'+LET[i]+'</b><span>'+x.o[oi]+'</span></button>'}).join('')+'</div>';
+}
+const verdictHTML=(order,pick)=>pick===0?'<p class="vd ok">✓ Chính xác</p>':
+ '<p class="vd bad">'+(pick<0?'Chưa chọn đáp án.':'✗ Chưa đúng.')+' Đáp án đúng là <b>'+LET[order.indexOf(0)]+'</b>.</p>';
+const explainHTML=x=>'<div class="ans"><p class="muted" style="margin:0 0 8px;font-size:14px">Giải thích · thẻ <i>'+esc(x.src)+'</i></p>'+answerHTML(x)+noteHTML(x.k)+'</div>';
+const plain=s=>String(s).replace(/<[^>]+>/g,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
 
 function rate(id,r){
  const c=S.cards[id]||{box:0,due:today(),n:0,miss:0};
@@ -1275,7 +2848,7 @@ function rate(id,r){
 }
 
 /* ---------- study ---------- */
-let sTopics=new Set(), queue=[], cur=null, shown=false, extra=false;
+let sTopics=new Set(), queue=[], cur=null, order=[], pick=null, extra=false;
 const sTopEl=document.getElementById('s-topics');
 function renderChips(){
  sTopEl.innerHTML='<button class="chip" data-t="" aria-pressed="'+(sTopics.size===0)+'">Tất cả</button>'+
@@ -1288,20 +2861,25 @@ function buildQueue(){
  const fresh=pool.filter(x=>box(x.id)===0).map(x=>x.id).slice(0,15);
  queue=due.concat(fresh);
 }
-function next(){cur=queue.shift()||null;shown=false;renderCard()}
+function next(){cur=queue.shift()||null;pick=null;order=ord();renderCard()}
 function renderCard(){
  const el=document.getElementById('s-card');
- document.getElementById('s-left').textContent=queue.length+(cur?1:0);
+ document.getElementById('s-left').textContent=queue.length+(cur&&pick===null?1:0);
  renderBoxes();
  if(!cur){
-  el.innerHTML='<h2>Xong lượt ôn hôm nay</h2><p class="muted">Không còn thẻ đến hạn trong chủ đề đã chọn. Quay lại ngày mai, hoặc ôn thêm ngẫu nhiên để luyện tập.</p><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:auto"><button class="pri" id="s-more">Ôn thêm ngẫu nhiên</button><a href="#phong-van"><button tabindex="-1">Phỏng vấn thử</button></a></div>';
+  el.innerHTML='<h2>Xong lượt ôn hôm nay</h2><p class="muted">Không còn câu đến hạn trong chủ đề đã chọn. Quay lại ngày mai, hoặc luyện thêm ngẫu nhiên.</p><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:auto"><button class="pri" id="s-more">Luyện thêm ngẫu nhiên</button><a href="#phong-van"><button tabindex="-1">Thi thử</button></a></div>';
   return;
  }
  const x=byId[cur];
- el.innerHTML='<div>'+meta(x)+' <span class="lvl">· hộp '+box(x.id)+'</span></div><div class="q">'+esc(x.q)+'</div>'+
-  (shown?'<div class="ans">'+answerHTML(x)+noteHTML(x.id)+'</div>'+
-   '<div class="rate"><button class="r1" data-r="1">Chưa nhớ<small>ôn lại ngay · 1</small></button><button data-r="2">Mơ hồ<small>ngày mai · 2</small></button><button class="r3" data-r="3">Nhớ rõ<small>sau '+INT[Math.min(5,box(x.id)+1)]+' ngày · 3</small></button></div>'
-  :'<p class="muted">Trả lời thành tiếng trước, rồi mới xem gợi ý.</p><div class="rate" style="grid-template-columns:1fr"><button class="pri" id="s-show">Hiện đáp án (Space)</button></div>');
+ el.innerHTML='<div>'+meta(x)+' <span class="lvl">· hộp '+box(x.id)+'</span></div><div class="q">'+x.q+'</div>'+optsHTML(x,order,pick)+
+  (pick===null?'<p class="muted" style="margin:auto 0 0;font-size:14px">Chọn đáp án: bấm hoặc nhấn phím 1–4.</p>'
+  :verdictHTML(order,pick)+explainHTML(x)+'<div class="rate" style="grid-template-columns:1fr"><button class="pri" id="s-next">Câu tiếp theo (Enter)</button></div>');
+}
+function choose(oi){
+ if(!cur||pick!==null)return;
+ pick=oi;rate(cur,oi===0?3:1);
+ if(oi!==0)queue.splice(Math.min(queue.length,3),0,cur);
+ renderCard();
 }
 function noteHTML(id){
  const v=S.notes[id]||'';
@@ -1320,16 +2898,16 @@ sTopEl.addEventListener('click',e=>{
  extra=false;renderChips();buildQueue();next();
 });
 document.getElementById('s-card').addEventListener('click',e=>{
- if(e.target.closest('#s-show')){shown=true;renderCard();return}
+ if(e.target.closest('#s-next')){next();return}
  if(e.target.closest('#s-more')){extra=true;buildQueue();next();return}
- const r=e.target.closest('[data-r]');if(r)doRate(+r.dataset.r);
+ const o=e.target.closest('[data-o]');if(o)choose(+o.dataset.o);
 });
-function doRate(r){if(!cur||!shown)return;rate(cur,r);if(r===1)queue.splice(Math.min(queue.length,3),0,cur);next()}
 document.addEventListener('input',e=>{const id=e.target.dataset&&e.target.dataset.note;if(id){S.notes[id]=e.target.value;save()}});
 document.addEventListener('keydown',e=>{
  if(view!=='on-the'||/TEXTAREA|INPUT|SELECT/.test(e.target.tagName))return;
- if(e.code==='Space'&&cur&&!shown){e.preventDefault();shown=true;renderCard()}
- else if(shown&&['1','2','3'].includes(e.key))doRate(+e.key);
+ if(!cur||(e.target.tagName==='BUTTON'&&(e.key==='Enter'||e.code==='Space')))return;
+ if(pick===null&&['1','2','3','4'].includes(e.key))choose(order[+e.key-1]);
+ else if(pick!==null&&(e.key==='Enter'||e.code==='Space')){e.preventDefault();next()}
 });
 
 /* ---------- list ---------- */
@@ -1338,12 +2916,21 @@ lt.innerHTML='<option value="">Mọi chủ đề</option>'+Object.keys(T).map(k=
 const STL=['Chưa học','Đang học','Đã thuộc'];
 function renderList(){
  const q=document.getElementById('l-q').value.trim().toLowerCase(),t=lt.value,l=document.getElementById('l-l').value,s=document.getElementById('l-s').value;
- const res=Q.filter(x=>(!t||x.t===t)&&(!l||x.l==l)&&(s===''||status(x.id)==s)&&(!q||(x.q+' '+x.a.join(' ')+' '+(x.c||'')).toLowerCase().includes(q)));
- document.getElementById('l-count').textContent=res.length+' / '+Q.length+' câu hỏi';
- document.getElementById('l-list').innerHTML=res.map(x=>{const st=status(x.id);return '<details class="qi" data-id="'+x.id+'"><summary><span><span class="qt">'+esc(x.q)+'</span><br>'+meta(x)+'</span><span class="st st'+st+'">'+STL[st]+'</span></summary><div class="body">'+answerHTML(x)+noteHTML(x.id)+'<p><button class="sm" data-again="'+x.id+'">Đưa vào lượt ôn hôm nay</button></p></div></details>'}).join('')||'<p class="muted">Không có câu nào khớp bộ lọc.</p>';
+ const res=Q.filter(x=>(!t||x.t===t)&&(!l||x.l==l)&&(s===''||status(x.id)==s)&&(!q||plain(x.q+' '+x.o.join(' ')+' '+x.src+' '+x.a.join(' ')+' '+(x.c||'')).toLowerCase().includes(q)));
+ document.getElementById('l-count').textContent=res.length+' / '+Q.length+' câu trắc nghiệm';
+ document.getElementById('l-list').innerHTML=res.map(x=>{const st=status(x.id);return '<details class="qi" data-id="'+x.id+'"'+(x.id in lPick?' open':'')+'><summary><span><span class="qt">'+x.q+'</span><br>'+meta(x)+'</span><span class="st st'+st+'">'+STL[st]+'</span></summary><div class="body">'+lBody(x)+'</div></details>'}).join('')||'<p class="muted">Không có câu nào khớp bộ lọc.</p>';
+}
+const lPick={}, lOrd={};
+function lBody(x){
+ const o=lOrd[x.id]||(lOrd[x.id]=ord()), p=x.id in lPick?lPick[x.id]:null;
+ return optsHTML(x,o,p)+(p===null?'<p class="muted" style="font-size:14px">Chọn một đáp án để xem kết quả và giải thích. Câu trả lời ở đây không tính vào tiến độ.</p>':verdictHTML(o,p)+explainHTML(x))+
+  '<p style="display:flex;gap:8px;flex-wrap:wrap">'+(p!==null?'<button class="sm" data-retry="'+x.id+'">Làm lại</button>':'')+'<button class="sm" data-again="'+x.id+'">Đưa vào lượt ôn hôm nay</button></p>';
 }
 ['l-q','l-l','l-s'].forEach(i=>document.getElementById(i).addEventListener('input',renderList));lt.addEventListener('input',renderList);
 document.getElementById('l-list').addEventListener('click',e=>{
+ const d=e.target.closest('.qi');
+ const o=e.target.closest('[data-o]'),r=e.target.closest('[data-retry]');
+ if(d&&(o||r)){const x=byId[d.dataset.id];if(o)lPick[x.id]=+o.dataset.o;else{delete lPick[x.id];lOrd[x.id]=ord()}d.querySelector('.body').innerHTML=lBody(x);return}
  const b=e.target.closest('[data-again]');if(!b)return;
  const id=b.dataset.again;S.cards[id]=Object.assign(S.cards[id]||{n:0,miss:0},{box:1,due:today()});save();
  b.textContent='Đã thêm ✓';b.disabled=true;
@@ -1364,49 +2951,53 @@ document.getElementById('m-start').addEventListener('click',()=>{
  const g={};pool.forEach(x=>(g[x.t]=g[x.t]||[]).push(x.id));
  const pick=[];const keys=shuffle(Object.keys(g));
  while(pick.length<n&&keys.some(k=>g[k].length))for(const k of keys){if(g[k].length&&pick.length<n)pick.push(g[k].shift())}
- M={ids:pick,i:0,sec:+document.getElementById('m-sec').value,score:{},notes:{},hint:{}};
+ M={ids:pick,i:0,sec:+document.getElementById('m-sec').value,ans:{},ord:Object.fromEntries(pick.map(id=>[id,ord()]))};
  document.getElementById('m-setup').hidden=true;document.getElementById('m-sum').hidden=true;document.getElementById('m-run').hidden=false;
  mShow();
 });
 function mShow(){
  clearInterval(tick);
+ M.max=Math.max(M.max||0,M.i);
  const id=M.ids[M.i],x=byId[id],run=document.getElementById('m-run');
  let left=M.sec;
  run.innerHTML='<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline"><span class="muted">Câu '+(M.i+1)+' / '+M.ids.length+'</span><span id="m-clock" style="font-weight:600;font-variant-numeric:tabular-nums"></span></div>'+
  '<div class="timer" id="m-timer" style="margin:10px 0 24px"><div style="width:100%"></div></div>'+
- '<div class="card" style="min-height:0"><div>'+meta(x)+'</div><div class="q">'+esc(x.q)+'</div>'+
- '<label class="muted" for="m-note">Ý chính bạn sẽ nói</label><textarea id="m-note" placeholder="Gạch đầu dòng ý chính, ví dụ thực tế, trade-off…">'+esc(M.notes[id]||'')+'</textarea>'+
- '<div id="m-hint">'+(M.hint[id]?'<div class="ans">'+answerHTML(x)+'</div>':'<button id="m-showhint">Xem gợi ý đáp án</button>')+'</div>'+
- '<div><div class="muted" style="margin-bottom:8px">Tự chấm: 1 = không trả lời được · 5 = trả lời trôi chảy, có ví dụ</div><div class="score">'+[1,2,3,4,5].map(v=>'<button data-s="'+v+'" aria-pressed="'+(M.score[id]===v)+'">'+v+'</button>').join('')+'</div></div>'+
- '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">'+(M.i>0?'<button id="m-prev">Câu trước</button>':'')+'<button class="pri" id="m-next">'+(M.i===M.ids.length-1?'Kết thúc &amp; xem kết quả':'Câu tiếp theo')+'</button><button id="m-quit">Dừng</button></div></div>';
+ '<div class="card" style="min-height:0"><div>'+meta(x)+'</div><div class="q">'+x.q+'</div>'+
+ optsHTML(x,M.ord[id],null,id in M.ans?M.ans[id]:-9)+
+ '<p class="muted" style="margin:0;font-size:14px">Chọn đáp án (phím 1–4), có thể đổi trước khi sang câu khác. Hết giờ sẽ tự chuyển câu.</p>'+
+ '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">'+(M.i>0?'<button id="m-prev">Câu trước</button>':'')+'<button class="pri" id="m-next">'+(M.i===M.ids.length-1?'Nộp bài &amp; xem kết quả':'Câu tiếp theo')+'</button><button id="m-quit">Dừng &amp; chấm</button></div></div>';
  const clock=document.getElementById('m-clock'),bar=document.getElementById('m-timer');
- const upd=()=>{const m=Math.max(0,left);clock.textContent=(left<0?'Hết giờ ':'')+Math.floor(m/60)+':'+pad(m%60);bar.firstChild.style.width=(Math.max(0,left)/M.sec*100)+'%';bar.classList.toggle('warn',left<=20)};
- upd();tick=setInterval(()=>{left--;upd();if(left<=-1)clearInterval(tick)},1000);
+ const upd=()=>{const m=Math.max(0,left);clock.textContent=Math.floor(m/60)+':'+pad(m%60);bar.firstChild.style.width=(Math.max(0,left)/M.sec*100)+'%';bar.classList.toggle('warn',left<=10)};
+ upd();tick=setInterval(()=>{left--;upd();if(left<=0){clearInterval(tick);mGo(1)}},1000);
 }
+function mGo(d){if(d<0){if(M.i>0){M.i--;mShow()}}else if(M.i<M.ids.length-1){M.i++;mShow()}else mFinish()}
+function mPick(oi){const id=M.ids[M.i];M.ans[id]=oi;document.querySelectorAll('#m-run .opt').forEach(b=>{const on=+b.dataset.o===oi;b.classList.toggle('sel',on);b.setAttribute('aria-pressed',on)})}
 document.getElementById('m-run').addEventListener('click',e=>{
- const id=M.ids[M.i];
- if(e.target.closest('#m-showhint')){M.hint[id]=true;document.getElementById('m-hint').innerHTML='<div class="ans">'+answerHTML(byId[id])+'</div>';return}
- const s=e.target.closest('[data-s]');if(s){M.score[id]=+s.dataset.s;document.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',b===s));return}
- if(e.target.closest('#m-prev')){M.i--;mShow();return}
- if(e.target.closest('#m-next')){if(M.i<M.ids.length-1){M.i++;mShow()}else mFinish();return}
+ const o=e.target.closest('[data-o]');if(o){mPick(+o.dataset.o);return}
+ if(e.target.closest('#m-prev')){mGo(-1);return}
+ if(e.target.closest('#m-next')){mGo(1);return}
  if(e.target.closest('#m-quit')){mFinish()}
 });
-document.getElementById('m-run').addEventListener('input',e=>{if(e.target.id==='m-note')M.notes[M.ids[M.i]]=e.target.value});
+document.addEventListener('keydown',e=>{
+ if(view!=='phong-van'||!M||document.getElementById('m-run').hidden||/TEXTAREA|INPUT|SELECT/.test(e.target.tagName))return;
+ if(['1','2','3','4'].includes(e.key))mPick(M.ord[M.ids[M.i]][+e.key-1]);
+});
 function mFinish(){
  clearInterval(tick);
- const done=M.ids.filter(id=>M.score[id]);
- const avg=done.length?done.reduce((s,id)=>s+M.score[id],0)/done.length:0;
- const per={};done.forEach(id=>{const t=byId[id].t;(per[t]=per[t]||[]).push(M.score[id])});
- const weak=done.filter(id=>M.score[id]<=2);
- done.forEach(id=>{const v=M.score[id];rate(id,v<=2?1:v===3?2:3)});
- if(done.length){S.hist.unshift({d:today(),n:done.length,avg:Math.round(avg*10)/10});S.hist=S.hist.slice(0,30);save()}
+ const done=M.ids.slice(0,M.max+1);
+ const okIds=done.filter(id=>M.ans[id]===0);
+ const pct=done.length?Math.round(okIds.length/done.length*100):0;
+ const per={};done.forEach(id=>{const t=byId[id].t;(per[t]=per[t]||[0,0]);per[t][1]++;if(M.ans[id]===0)per[t][0]++});
+ done.forEach(id=>rate(id,M.ans[id]===0?3:1));
+ S.hist.unshift({d:today(),n:done.length,ok:okIds.length});S.hist=S.hist.slice(0,30);save();
  document.getElementById('m-run').hidden=true;
  const sum=document.getElementById('m-sum');sum.hidden=false;
- sum.innerHTML='<h2>Kết quả: '+(done.length?avg.toFixed(1).replace('.',',')+' / 5':'chưa chấm câu nào')+'</h2>'+
- '<p class="muted">'+done.length+' câu đã tự chấm. Điểm đã được ghi vào lịch ôn Leitner (≤2 → ôn lại ngay, 3 → ngày mai, ≥4 → lên hộp).</p>'+
- Object.keys(per).map(t=>{const a=per[t].reduce((s,v)=>s+v,0)/per[t].length;return '<div class="row"><div class="req">'+T[t]+'<small>'+per[t].length+' câu</small></div><div class="bar"><i class="b2" style="width:'+(a/5*100)+'%"></i></div><div class="pct">'+a.toFixed(1).replace('.',',')+'</div></div>'}).join('')+
- (weak.length?'<h3 style="margin:28px 0 8px">Cần ôn lại</h3><ul>'+weak.map(id=>'<li>'+esc(byId[id].q)+'</li>').join('')+'</ul>':'')+
- '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:24px"><button class="pri" id="m-again">Phỏng vấn lượt mới</button><a href="#on-the"><button tabindex="-1">Đi lật thẻ</button></a></div>';
+ sum.innerHTML='<h2>Kết quả: '+okIds.length+' / '+done.length+' câu đúng ('+pct+'%)</h2>'+
+ '<p class="muted">Kết quả đã được ghi vào lịch ôn Leitner: câu đúng lên hộp, câu sai hoặc bỏ trống về hộp 1.</p>'+
+ Object.keys(per).map(t=>{const [k,n]=per[t];return '<div class="row"><div class="req">'+T[t]+'<small>'+k+' / '+n+' câu đúng</small></div><div class="bar"><i class="b2" style="width:'+(k/n*100)+'%"></i></div><div class="pct">'+Math.round(k/n*100)+'%</div></div>'}).join('')+
+ '<h3 style="margin:28px 0 8px">Xem lại từng câu</h3>'+
+ done.map((id,i)=>{const x=byId[id],p=id in M.ans?M.ans[id]:-1;return '<details class="qi"'+(p!==0?' open':'')+'><summary><span><span class="qt">'+(i+1)+'. '+x.q+'</span><br>'+meta(x)+'</span><span class="st '+(p===0?'st2">Đúng':'st1" style="color:var(--red)">'+(p<0?'Bỏ trống':'Sai'))+'</span></summary><div class="body">'+optsHTML(x,M.ord[id],p)+verdictHTML(M.ord[id],p)+explainHTML(x)+'</div></details>'}).join('')+
+ '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:24px"><button class="pri" id="m-again">Thi lượt mới</button><a href="#on-the"><button tabindex="-1">Đi luyện tập</button></a></div>';
  document.getElementById('m-again').onclick=()=>{sum.hidden=true;document.getElementById('m-setup').hidden=false};
 }
 
@@ -1416,11 +3007,11 @@ function renderProgress(){
  const due=Q.filter(x=>box(x.id)>0&&isDue(x.id)).length;
  const ready=Math.round(st[2]/Q.length*100);
  document.getElementById('p-head').textContent=ready>=70?'Bạn đã sẵn sàng '+ready+'% — giữ nhịp ôn đến ngày phỏng vấn':'Mức sẵn sàng hiện tại: '+ready+'% câu hỏi đã thuộc';
- document.getElementById('p-kpis').innerHTML=[[Q.length,'câu hỏi'],[st[2],'đã thuộc'],[st[1],'đang học'],[st[0],'chưa học'],[due,'đến hạn hôm nay']].map(([v,l])=>'<div><b>'+v+'</b><span class="muted">'+l+'</span></div>').join('');
+ document.getElementById('p-kpis').innerHTML=[[Q.length,'câu trắc nghiệm'],[st[2],'đã thuộc'],[st[1],'đang học'],[st[0],'chưa học'],[due,'đến hạn hôm nay']].map(([v,l])=>'<div><b>'+v+'</b><span class="muted">'+l+'</span></div>').join('');
  document.getElementById('p-rows').innerHTML=JD.map(([req,kind,ts,f])=>{
   const xs=Q.filter(x=>ts.includes(x.t)&&(!f||f(x)));const c=[0,0,0];xs.forEach(x=>c[status(x.id)]++);const n=xs.length||1;
   return '<div class="row"><div class="req">'+req+'<small>'+kind+' · '+xs.length+' câu</small></div><div class="bar"><i class="b2" style="width:'+(c[2]/n*100)+'%"></i><i class="b1" style="width:'+(c[1]/n*100)+'%"></i></div><div class="pct">'+Math.round(c[2]/n*100)+'%</div></div>'}).join('');
- document.getElementById('p-hist').innerHTML=S.hist.length?S.hist.map(h=>'<div class="row" style="grid-template-columns:minmax(0,1fr) 70px"><div class="req">'+esc(h.d.split('-').reverse().join('/'))+'<small>'+esc(h.n)+' câu</small></div><div class="pct">'+esc(String(h.avg).replace('.',','))+' / 5</div></div>').join(''):'<p class="muted">Chưa có buổi phỏng vấn thử nào. Một buổi 10 câu mất khoảng 20–25 phút.</p>';
+ document.getElementById('p-hist').innerHTML=S.hist.length?S.hist.map(h=>'<div class="row" style="grid-template-columns:minmax(0,1fr) 70px"><div class="req">'+esc(h.d.split('-').reverse().join('/'))+'<small>'+esc(h.n)+' câu</small></div><div class="pct">'+(h.ok!=null?esc(h.ok)+' / '+esc(h.n):esc(String(h.avg).replace('.',','))+' / 5')+'</div></div>').join(''):'<p class="muted">Chưa có lượt thi thử nào. Một lượt 10 câu mất khoảng 5–10 phút.</p>';
 }
 document.getElementById('p-reset-box').addEventListener('click',e=>{
  const box=document.getElementById('p-reset-box');
