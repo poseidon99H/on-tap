@@ -1820,6 +1820,68 @@ Bus::findBatch($batch->id)->progress();       // 0..100`],
  'Khách: lưu theo session/cookie id (DB hoặc Redis); đã đăng nhập: gắn user_id.',
  'Khi login: gộp, cộng dồn số lượng, kiểm tra lại tồn kho và giá hiện tại.',
  'Giá trong giỏ chỉ để hiển thị; tính lại toàn bộ ở server khi checkout.']],
+['ec',3,'Khách bấm đăng ký gói cước, web gọi API nhà mạng thì bị timeout. Bạn xử lý thế nào?',[
+ '<b>Ý quan trọng nhất: timeout không có nghĩa là thất bại.</b> Nó chỉ có nghĩa là "mình <b>không biết</b> kết quả". Có thể gói đã được đăng ký và đã trừ tiền, chỉ là phản hồi không về kịp. Báo lỗi thì khách bấm lại, dễ bị trừ tiền hai lần.',
+ '<b>Ba loại kết quả, không phải hai:</b> thành công (bên kia trả lời OK), thất bại (bên kia trả lời từ chối rõ ràng: hết tiền, gói không hợp lệ), và <b>không rõ</b> (timeout khi chờ phản hồi, mất kết nối giữa chừng, 502/504). Chỉ báo thất bại khi bên kia nói rõ là thất bại.',
+ '<b>Trước khi gọi:</b> lưu giao dịch với <b>một mã riêng</b> do mình sinh ra và commit, rồi mới gọi API kèm mã đó. Nếu gọi trước lưu sau, web chết giữa chừng thì không còn dấu vết gì để tra. Cũng không gọi HTTP bên trong transaction DB vì sẽ giữ khoá suốt lúc chờ.',
+ '<b>Khi timeout:</b> đặt trạng thái "đang xử lý" (<code>unknown</code>), rồi có job dùng mã đó <b>hỏi lại kết quả</b>, giãn dần thời gian giữa các lần. Có kết quả mới báo khách.',
+ '<b>Tra cứu khác với gửi lại lệnh:</b> tra cứu thì gọi bao nhiêu lần cũng được. Còn đăng ký có trừ tiền, chỉ gửi lại khi bên kia <b>cam kết cùng một mã chỉ xử lý một lần</b> (idempotency key). Cẩn thận <code>Http::retry(3)</code>: thử với server trả lời chậm hơn timeout thì web nhận lỗi, còn server đã xử lý đủ <b>3 lần</b>.',
+ '<b>Bên kia không có API tra theo mã:</b> kiểm tra danh sách gói đang dùng của thuê bao (lưu ý gói có thể đã có từ trước, nên so cả thời điểm kích hoạt). Vẫn không chắc thì chuyển sang <b>đối soát</b>, không tự gửi lại lệnh đăng ký.',
+ '<b>Hỏi lại mãi không có kết quả:</b> quá số lần thì dừng, đưa vào danh sách cho bộ phận vận hành. Khách gọi tổng đài thì nhân viên có sẵn mã để tra. Cuối ngày đối soát với file của nhà mạng để bắt các giao dịch lệch.',
+ '<b>Chặn khách tạo thêm:</b> còn giao dịch chưa có kết quả cho cùng số và cùng gói thì không cho tạo mới. Kiểm tra bằng code là chưa đủ vì hai request có thể chạy cùng lúc; dùng <b>unique key</b> trên một cột chỉ có giá trị khi giao dịch còn mở (MySQL cho phép nhiều <code>NULL</code> trong unique index).',
+ '<b>Kết quả có thể về từ hai đường</b> (webhook và job tra cứu) cùng lúc: đổi trạng thái bằng <code>UPDATE ... WHERE activation_status IN (\'pending\',\'unknown\',\'manual\')</code>, ai đổi được 1 dòng thì người đó gửi SMS. Nhờ vậy khách không nhận hai tin.',
+ '<b>Hội thoại mẫu</b><br><b>NPV:</b> Làm web cho nhà mạng thì phần nào em thấy đáng nói?<br><b>Bạn:</b> Dạ, đăng ký gói cước. Giao diện chỉ có một nút, nhưng web phải gọi sang hệ thống khác. Khó nhất là khi bên đó không trả lời, mình không biết khách đã bị trừ tiền chưa.<br><b>NPV:</b> Thì báo lỗi, bảo khách thử lại?<br><b>Bạn:</b> Như vậy rủi ro ạ. Có thể gói đã đăng ký rồi, khách bấm lại là có thể bị trừ tiền lần hai.<br><b>NPV:</b> Vậy em làm sao?<br><b>Bạn:</b> Em lưu giao dịch với một mã riêng trước khi gọi. Timeout thì để trạng thái đang xử lý, rồi có job dùng mã đó hỏi lại kết quả.<br><b>NPV:</b> Sao không cho job tự gọi lại luôn?<br><b>Bạn:</b> Tra cứu thì gọi bao nhiêu lần cũng được. Còn đăng ký có trừ tiền, em chỉ gửi lại khi bên kia cam kết cùng một mã chỉ xử lý một lần.'],
+`-- Chặn hai giao dịch đang mở cho cùng số + cùng gói
+CREATE TABLE package_orders (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  code CHAR(26) NOT NULL UNIQUE,              -- mã gửi kèm sang nhà mạng
+  phone VARCHAR(15) NOT NULL,
+  package VARCHAR(20) NOT NULL,
+  payment_status VARCHAR(20) NOT NULL DEFAULT 'pending',
+  activation_status VARCHAR(20) NOT NULL DEFAULT 'pending',
+  -- có giá trị khi còn mở, thành NULL khi xong -> đăng ký lại được
+  open_key VARCHAR(40) AS (IF(activation_status IN ('pending','unknown','manual'),
+      CONCAT(phone, ':', package), NULL)) STORED UNIQUE
+);
+
+// 1. Lưu trước, gọi sau, KHÔNG bọc HTTP trong transaction
+$order = PackageOrder::create(['code' => (string) Str::ulid(), 'phone' => $phone, 'package' => $goi]);
+
+try {
+    $res = Http::connectTimeout(3)->timeout(10)         // KHÔNG ->retry() cho lệnh trừ tiền
+        ->post($url, ['ma' => $order->code, 'so' => $phone, 'goi' => $goi]);
+} catch (ConnectionException) {
+    $res = null;                                        // không biết kết quả
+}
+
+if ($res === null || $res->serverError()) {
+    $order->update(['activation_status' => 'unknown']);
+    TraCuuGiaoDich::dispatch($order->id)->delay(5);     // hỏi lại bằng mã
+}
+
+// 2. Job tra cứu: giãn dần, quá số lần thì chuyển vận hành
+class TraCuuGiaoDich implements ShouldQueue
+{
+    use Queueable;
+    public $tries = 6;
+    public function backoff(): array { return [10, 30, 60, 300, 900]; }
+    // handle(): hỏi theo mã; chưa có kết quả thì throw để queue chạy lại
+    // failed(): activation_status = 'manual', báo bộ phận vận hành
+}
+
+// 3. Webhook và job cùng về: chỉ một bên đổi được trạng thái
+$doi = PackageOrder::whereKey($id)->whereIn('activation_status', ['pending', 'unknown', 'manual'])
+    ->update(['activation_status' => 'active']);
+if ($doi === 1) { GuiSms::dispatch($id); }`],
+['ec',2,'Trong lúc chờ nhà mạng trả lời thì khách thấy gì? Thanh toán xong mà kích hoạt gói lỗi thì sao?',[
+ '<b>Không bắt khách chờ mãi:</b> hiện màn hình chờ, trình duyệt <b>hỏi kết quả vài giây một lần</b>, tối đa khoảng 30 giây. Thường có kết quả trong lúc đó. Request đầu trả về ngay kèm mã giao dịch, không giữ kết nối suốt 30 giây.',
+ '<b>Quá 30 giây cũng không báo thất bại</b>, vì có thể khách đã bị trừ tiền. Báo "giao dịch đang xử lý", đưa <b>mã giao dịch</b>, dặn <b>đừng thanh toán lại</b>. Có kết quả thì nhắn SMS.',
+ '<b>Tải lại trang hoặc đóng trình duyệt:</b> trạng thái nằm ở server nên mở lại vẫn thấy đúng giao dịch đang chờ. Việc xử lý không phụ thuộc vào trình duyệt còn mở hay không.',
+ '<b>Lưu riêng trạng thái thanh toán và trạng thái kích hoạt.</b> Nếu gộp một cột <code>status = failed</code> thì không biết khách đã trả tiền chưa. Tách ra thì nhìn là biết: <code>paid</code> + <code>failed</code> nghĩa là phải kích hoạt lại hoặc hoàn tiền.',
+ '<b>Đã trả tiền mà kích hoạt lỗi:</b> không bắt khách trả lần nữa. Lỗi tạm thời thì thử kích hoạt lại (khi bên kia đảm bảo cùng mã chỉ xử lý một lần); lỗi hẳn thì chuyển vận hành kích hoạt tay hoặc <b>hoàn tiền</b>. Hoàn tiền cũng cần mã riêng để không hoàn hai lần.',
+ '<b>Khách bấm "quay lại" từ cổng ngân hàng:</b> đừng tin tham số trên URL trả về. Xác nhận đã thanh toán bằng webhook có chữ ký hoặc gọi API của cổng để kiểm tra.',
+ '<b>Hội thoại mẫu</b><br><b>NPV:</b> Bên kia chưa trả lời thì khách thấy gì? Đâu thể bắt họ chờ mãi.<br><b>Bạn:</b> Dạ, em hiện màn hình chờ và hỏi kết quả vài giây một lần, tối đa khoảng 30 giây.<br><b>NPV:</b> Quá 30 giây thì báo thất bại?<br><b>Bạn:</b> Không ạ, vì có thể khách đã bị trừ tiền. Em báo đang xử lý, đưa mã giao dịch và dặn đừng thanh toán lại. Có kết quả thì nhắn SMS.<br><b>NPV:</b> Thanh toán được rồi mà kích hoạt gói lỗi thì sao?<br><b>Bạn:</b> Em lưu riêng trạng thái thanh toán và trạng thái kích hoạt, nên biết rõ khách đã trả tiền. Em không bắt khách trả lại, mà chuyển vận hành kích hoạt hoặc hoàn tiền.<br><b>NPV:</b> Bên app có làm giống vậy không?<br><b>Bạn:</b> Em chỉ làm phần web nên không rõ bên app.',
+ '<b>Lưu ý khi kể:</b> câu cuối cứ trả lời thẳng như vậy, nói rõ phạm vi mình làm đáng tin hơn là đoán. Các con số (30 giây, vài giây một lần) phải đúng với dự án của bạn; không nhớ thì nói "khoảng", hoặc "nếu làm lại em sẽ đặt...".']],
 
 ['sec',1,'Chống SQL injection như thế nào?',[
  'Luôn dùng prepared statement/binding (PDO, Eloquent, query builder).',
@@ -2783,6 +2845,46 @@ const MCQ = [
  'Xoá giỏ của khách khi đăng nhập.',
  'Không cho thêm vào giỏ khi chưa đăng nhập.',
  'Ghi đè giỏ của user bằng giỏ của khách mà không kiểm tra.'],
+['ec9','Web gọi API đăng ký gói cước (có trừ tiền) và bị timeout khi chờ phản hồi. Kết luận nào đúng?',
+ 'Chưa biết kết quả: gói có thể đã được đăng ký, nên để trạng thái đang xử lý và tra cứu lại.',
+ 'Giao dịch thất bại, báo khách bấm đăng ký lại.',
+ 'Giao dịch thành công, vì request đã được gửi đi.',
+ 'Bên kia chắc chắn đã tự rollback khi kết nối bị ngắt.'],
+['ec9','Vì sao không nên dùng <code>Http::retry(3)</code> cho lệnh đăng ký gói có trừ tiền?',
+ 'Mỗi lần timeout bên kia có thể đã xử lý xong, nên gửi lại 3 lần có thể trừ tiền 3 lần nếu bên kia không chống trùng theo mã.',
+ 'Vì <code>retry()</code> chỉ hoạt động với request <code>GET</code>.',
+ 'Vì <code>retry()</code> làm mất header xác thực ở lần gọi sau.',
+ 'Vì <code>retry()</code> luôn chờ 60 giây giữa các lần gọi.'],
+['ec9','Nên lưu giao dịch vào DB vào lúc nào?',
+ 'Trước khi gọi API, kèm một mã riêng đã commit, để lúc nào cũng có mã mà tra cứu.',
+ 'Sau khi API trả về thành công, để DB không có giao dịch rác.',
+ 'Trong cùng transaction DB với lời gọi API, để lỗi thì rollback cả hai.',
+ 'Chỉ lưu khi bị timeout.'],
+['ec9','Nhà mạng không có API tra cứu theo mã giao dịch. Sau khi timeout nên làm gì?',
+ 'Kiểm tra danh sách gói đang dùng của thuê bao; vẫn không chắc thì chuyển đối soát, không tự gửi lại lệnh.',
+ 'Gửi lại lệnh đăng ký, nếu bên kia báo trùng thì coi là thành công.',
+ 'Đánh dấu thất bại sau 24 giờ.',
+ 'Hoàn tiền ngay cho khách.'],
+['ec9','Cách chắc chắn nhất để không có hai giao dịch đang mở cho cùng số và cùng gói?',
+ 'Unique key trên cột chỉ có giá trị khi giao dịch còn mở, và là <code>NULL</code> khi đã xong.',
+ '<code>SELECT</code> xem có giao dịch đang mở không rồi mới <code>INSERT</code>.',
+ 'Khoá nút Đăng ký bằng JavaScript sau khi bấm.',
+ 'Đặt <code>UNIQUE (phone, package)</code> cho cả bảng.'],
+['ec9','Webhook và job tra cứu cùng báo kết quả một lúc. Làm sao để khách chỉ nhận một SMS?',
+ 'Đổi trạng thái bằng <code>UPDATE … WHERE</code> trạng thái còn đang chờ; bên nào cập nhật được 1 dòng thì gửi.',
+ 'Cho job chạy chậm hơn webhook 5 giây.',
+ 'Đọc trạng thái, nếu chưa xong thì gửi SMS rồi mới cập nhật.',
+ 'Tắt webhook, chỉ dùng job tra cứu.'],
+['ec10','Khách chờ quá 30 giây mà chưa có kết quả từ nhà mạng. Nên hiển thị gì?',
+ 'Giao dịch đang xử lý, kèm mã giao dịch và lời dặn đừng thanh toán lại; có kết quả thì nhắn SMS.',
+ 'Giao dịch thất bại, vui lòng thử lại.',
+ 'Đăng ký thành công, để khách yên tâm.',
+ 'Tiếp tục màn hình chờ cho tới khi có kết quả.'],
+['ec10','Vì sao nên lưu riêng trạng thái thanh toán và trạng thái kích hoạt gói?',
+ 'Để biết rõ khách đã trả tiền mà gói chưa kích hoạt, từ đó kích hoạt lại hoặc hoàn tiền, không bắt trả lần nữa.',
+ 'Để truy vấn nhanh hơn vì mỗi cột có index riêng.',
+ 'Vì cổng thanh toán bắt buộc phải có hai cột trạng thái.',
+ 'Để có thể bỏ qua bước đối soát cuối ngày.'],
 
 // ---------- Bảo mật ----------
 ['sec1','Cách chống SQL injection đúng?',
