@@ -229,7 +229,7 @@ footer{border-top:1px solid var(--rule);padding:20px 0;color:var(--mute);font-si
 {
 const T = {
  php:'PHP & OOP', fw:'Laravel / Framework', db:'MySQL & tối ưu', perf:'Hiệu năng & kiến trúc',
- ec:'E-commerce & Stripe', sec:'Bảo mật web', ops:'Git & CI/CD', doc:'Tài liệu BD/DD & dự án Nhật', beh:'Hành vi & kinh nghiệm'
+ ec:'E-commerce & Stripe', sec:'Bảo mật web', ops:'Git & CI/CD', doc:'Tài liệu BD/DD & dự án Nhật', hrm:'HRM: chấm công & lương', beh:'Hành vi & kinh nghiệm'
 };
 const LV = {1:'Cơ bản',2:'Trung cấp',3:'Nâng cao'};
 // [topic, level, question, bullets[], code?]
@@ -2054,6 +2054,158 @@ Route::get('/reports/export', ...)->middleware('throttle:export');
  'ERD, sequence diagram (PlantUML/Mermaid), README hướng dẫn cài đặt và deploy.',
  'Giữ tài liệu cạnh code, cập nhật trong cùng pull request.']],
 
+['hrm',2,'Nhân viên quẹt cửa cả chục lần một ngày. Hệ thống chấm công tính giờ vào, giờ ra thế nào?',[
+ '<b>Câu trả lời ngắn:</b> "Em lưu hết các lượt quẹt, nhưng tính công chỉ lấy <b>lượt đầu và lượt cuối</b> trong ngày. Giờ ra vào hiện ngay trên app, còn công thì <b>4h sáng hôm sau</b> mới tính, vì trong ngày chưa biết lượt nào là lượt cuối."',
+ '<b>Vì sao cắt ngày lúc 4h sáng, không phải 12h đêm?</b> Có người tăng ca qua nửa đêm. Lấy mốc 4h thì lượt ra lúc 1h sáng vẫn thuộc ngày hôm trước.',
+ '<b>Mốc 4h chỉ đúng với ca ngày.</b> Ca đêm 22h đến 6h sẽ bị cắt đôi: lượt ra lúc 6h rơi sang ngày hôm sau. Công ty có ca đêm thì phải lấy lượt quẹt <b>theo khung giờ của từng ca</b>, ví dụ từ 2 tiếng trước giờ vào ca đến vài tiếng sau giờ tan ca.',
+ '<b>Đi ké cửa, không quẹt:</b> có khi chỉ có một lượt. Hệ thống không tự đoán, mà đánh dấu ngày đó <b>thiếu giờ</b> để nhân viên làm đơn bổ sung.',
+ '<b>Hai chỗ dễ sót trong code:</b> chỉ có một lượt thì <code>MIN</code> bằng <code>MAX</code>, trông như vào và ra cùng lúc. Quẹt hai lần liền nhau lúc vào cũng vậy, nên phải kiểm tra khoảng cách. Người <b>không quẹt lần nào</b> thì không có dòng nào trong kết quả <code>GROUP BY</code>, nên phải duyệt từ danh sách nhân viên.',
+ '<b>Ra ngoài hai tiếng giữa giờ có biết không?</b> Dữ liệu ra vào vẫn có, nhưng có trừ công hay không là quy định công ty. Tính theo lượt đầu và lượt cuối thì không tự trừ.',
+ '<b>Index:</b> câu lệnh này lọc cả công ty theo thời gian nên cần index bắt đầu bằng <code>checked_at</code>. Unique <code>(employee_id, checked_at, device_id)</code> không giúp được vì cột đầu là nhân viên.',
+ '<b>Hội thoại mẫu</b><br><b>NPV:</b> Quẹt cửa cả chục lần thì tính công kiểu gì?<br><b>Bạn:</b> Dạ, em lưu hết nhưng chỉ lấy lượt đầu và lượt cuối. Công thì 4h sáng hôm sau mới tính.<br><b>NPV:</b> Có người đi ké cửa, không quẹt thì sao?<br><b>Bạn:</b> Lúc đó dữ liệu thiếu. Hệ thống không tự đoán, mà báo ngày đó thiếu giờ để nhân viên làm đơn bổ sung.<br><b>NPV:</b> Có ca đêm thì mốc 4h còn đúng không?<br><b>Bạn:</b> Dạ không. Lúc đó em phải lấy theo khung giờ của từng ca, không cắt chung một mốc cho cả công ty.'],
+`// Chạy sau 4h sáng, chốt công cho ngày hôm trước. Chạy lại bao nhiêu lần cũng được
+function chotNgay(Carbon $day): void
+{
+    $tu  = $day->copy()->setTime(4, 0);   // copy() vì Carbon thường bị đổi giá trị tại chỗ
+    $den = $tu->copy()->addDay();
+
+    // Một query cho cả công ty
+    $logs = DoorLog::where('checked_at', '>=', $tu)
+        ->where('checked_at', '<', $den)
+        ->selectRaw('employee_id, MIN(checked_at) AS first_in, MAX(checked_at) AS last_out')
+        ->groupBy('employee_id')
+        ->get()->keyBy('employee_id');
+
+    // Duyệt từ NHÂN VIÊN, để người không quẹt lần nào cũng có dòng
+    Employee::where('active', true)->select('id')->chunkById(500, function ($employees) use ($logs, $day) {
+        $rows = $employees->map(function ($e) use ($logs, $day) {
+            $log = $logs->get($e->id);
+            // Một lượt, hoặc quẹt hai lần liền nhau -> chưa có giờ ra
+            $thieuGio = $log && Carbon::parse($log->first_in)->diffInMinutes($log->last_out) < 5;
+
+            return [
+                'employee_id' => $e->id,
+                'work_date'   => $day->toDateString(),
+                'first_in'    => $log?->first_in,
+                'last_out'    => $thieuGio ? null : $log?->last_out,
+                'status'      => match (true) { ! $log => 'no_log', $thieuGio => 'missing', default => 'ok' },
+            ];
+        });
+
+        // unique (employee_id, work_date)
+        DB::table('daily_works')->upsert($rows->all(),
+            ['employee_id', 'work_date'], ['first_in', 'last_out', 'status']);
+    });
+}`],
+['hrm',2,'Đi muộn nhưng ở lại làm bù đủ 8 tiếng thì tính công thế nào? Ở lại đến 20h có được tính tăng ca không?',[
+ '<b>Tuỳ quy định công ty,</b> nên hỏi HR trước khi viết code. Có hai kiểu hay gặp:',
+ '<b>Ca cố định:</b> làm từ 8h đến 17h30 là đủ một công. Vào 9h thì vẫn là <b>đi muộn 60 phút</b>, ở lại đến 18h30 cũng không bù được.',
+ '<b>Giờ linh hoạt:</b> vào 9h, về 18h30, trừ nghỉ trưa 1,5 tiếng vẫn đủ 8 tiếng thì vẫn được một công.',
+ '<b>Cần cả hai</b> thì để kiểu tính trong <b>cấu hình ca</b>, không viết <code>if</code> theo từng phòng ban trong code.',
+ '<b>Tăng ca không tự tính theo giờ ra.</b> Phải có <b>đơn tăng ca được duyệt</b>, vì ở lại muộn chưa chắc là làm việc. Khi có đơn thì thường lấy phần giao giữa giờ trong đơn và giờ có mặt thật: đơn duyệt đến 20h mà 19h đã về thì chỉ tính đến 19h.',
+ '<b>Nghỉ trưa:</b> chỉ trừ phần nghỉ trưa nằm trong giờ có mặt. Người nghỉ phép buổi chiều, về lúc 12h thì không bị trừ 1,5 tiếng.',
+ '<b>Hội thoại mẫu</b><br><b>NPV:</b> Đi muộn nhưng ở lại làm bù đủ 8 tiếng thì sao?<br><b>Bạn:</b> Dạ tuỳ quy định công ty. Chỗ em tính theo ca cố định nên đi muộn vẫn là đi muộn. Có nơi tính linh hoạt, đủ 8 tiếng là được một công. Nếu cần cả hai, em để kiểu tính trong cấu hình ca.<br><b>NPV:</b> Vậy ở lại đến 20h có được tính tăng ca không?<br><b>Bạn:</b> Dạ không tự tính. Phải có đơn tăng ca được duyệt, vì ở lại muộn chưa chắc là làm việc.'],
+`// $ca: ['kieu' => 'co_dinh'|'linh_hoat', 'vao' => 480, 'ra' => 1050, 'nghi' => [720, 810]]
+// Giờ tính bằng phút trong ngày: 8:00 = 480, 17:30 = 1050
+// (lượt ra sau nửa đêm thì cộng thêm 1440)
+function tinhCong(int $vao, int $ra, array $ca): array
+{
+    if ($ca['kieu'] === 'co_dinh') {          // giờ ngoài ca không được tính
+        $muon = max(0, $vao - $ca['vao']);
+        $vao  = max($vao, $ca['vao']);
+        $ra   = min($ra, $ca['ra']);
+    } else {
+        $muon = 0;
+    }
+
+    [$n1, $n2] = $ca['nghi'];
+    $nghi = max(0, min($ra, $n2) - max($vao, $n1));   // chỉ trừ phần nghỉ trưa có mặt
+    $phut = max(0, $ra - $vao - $nghi);
+
+    return ['phut' => min($phut, 480), 'muon' => $muon];
+}
+
+// Vào 9:00, ra 18:30:
+// co_dinh   -> phut 420, muon 60
+// linh_hoat -> phut 480, muon 0`],
+['hrm',3,'Tính công tháng cho 300 nhân viên mất 27.000 query. Bạn giảm xuống thế nào?',[
+ '<b>27.000 ở đâu ra?</b> 300 nhân viên × 30 ngày × 3 loại dữ liệu (chấm công, đơn nghỉ, ca làm). Đây là N+1 lồng hai tầng: query nằm trong vòng lặp ngày, vòng lặp ngày lại nằm trong vòng lặp nhân viên.',
+ '<b>Bước 1, lấy theo lô:</b> mỗi lô 100 nhân viên, mỗi loại dữ liệu một query cho cả tháng, rồi chỉ tính trong bộ nhớ. 300 người còn <b>13 query</b>: 3 lô × (1 + 3), cộng 1 query cuối để biết đã hết.',
+ '<b>Sao không lấy hết một lần?</b> Số query còn ít hơn nữa, nhưng RAM tăng theo số nhân viên. Chia lô giữ RAM ổn định.',
+ '<b>Bước 2, index:</b> <code>(employee_id, work_date)</code>. Query có dạng <code>employee_id IN (...) AND work_date BETWEEN ...</code>, nên cột lọc bằng đứng trước, cột lọc khoảng đứng sau. Nên để <b>unique</b> luôn cho bảng mỗi người mỗi ngày một dòng.',
+ '<b>Bước 3, lưu sẵn kết quả từng ngày:</b> mỗi đêm tính công của ngày hôm đó vào một bảng riêng. Đơn được duyệt thì chỉ tính lại những ngày trong đơn. Trang của nhân viên chỉ đọc khoảng 30 dòng.',
+ '<b>Nên nhấn vào bước 3</b> nếu nhân viên mở xem công hằng ngày: đọc nhiều, ghi ít thì tính sẵn là hợp lý. Đổi lại phải lo <b>tính lại đúng lúc</b> khi dữ liệu gốc thay đổi.',
+ '<b>Đơn nghỉ là một khoảng ngày</b> nên không lọc bằng <code>whereBetween</code> trên ngày bắt đầu: đơn từ 30/10 đến 2/11 sẽ bị sót khỏi tháng 11. Điều kiện đúng là hai khoảng <b>giao nhau</b>: bắt đầu trước khi tháng kết thúc và kết thúc sau khi tháng bắt đầu.',
+ '<b>Bẫy sau khi eager load:</b> trong vòng lặp dùng <code>$e->attendances</code> (dữ liệu đã nạp). Viết <code>$e->attendances()->where(...)</code> là lại chạy query mới, công sức eager load mất hết.'],
+`Employee::chunkById(100, function ($employees) use ($from, $to) {
+    $employees->load([
+        'attendances' => fn ($q) => $q->whereBetween('work_date', [$from, $to]),
+        'leaves'      => fn ($q) => $q->approved()->overlapping($from, $to),
+        'shifts'      => fn ($q) => $q->whereBetween('work_date', [$from, $to]),
+    ]);
+
+    foreach ($employees as $e) {
+        $congTheoNgay = $e->attendances->keyBy('work_date');   // tra theo ngày, không query
+        // ... từ đây chỉ tính trong bộ nhớ
+        // (nếu work_date được cast sang date thì keyBy theo chuỗi Y-m-d)
+    }
+});
+
+// Model Leave: approved() và overlapping() là scope tự viết
+public function scopeApproved($q)
+{
+    $q->where('status', 'approved');
+}
+public function scopeOverlapping($q, $from, $to)
+{
+    $q->where('from_date', '<=', $to)->where('to_date', '>=', $from);
+}`],
+['hrm',3,'Công đã tính rồi mà đơn được duyệt muộn, hoặc máy ở cửa mất mạng sáng hôm sau mới gửi dữ liệu. Bạn tính lại thế nào?',[
+ '<b>Chỉ tính lại phần bị ảnh hưởng,</b> không chạy lại cả tháng của cả công ty.',
+ '<b>Tách hai loại thay đổi:</b> duyệt đơn (nghỉ phép, bổ sung giờ, tăng ca) thì tính lại <b>công của những ngày trong đơn, rồi tới phiếu lương</b>. Còn phụ cấp hay phạt chỉ đổi tiền, nên <b>chỉ tính lại phiếu lương</b>.',
+ '<b>Dữ liệu cửa về muộn:</b> nhìn vào các lượt vừa nhận xem thuộc ngày công nào của nhân viên nào, rồi tính lại đúng những ngày đó. Nhớ áp mốc 4h: lượt quẹt 1h sáng ngày 11 thuộc ngày công 10.',
+ '<b>Máy gửi lại dữ liệu cũ:</b> mỗi lượt quẹt có unique <code>(employee_id, checked_at, device_id)</code> và ghi bằng <code>insertOrIgnore</code>, nên gửi lại không bị trùng.',
+ '<b>Hàm tính phải chạy lại được:</b> đọc lại từ dữ liệu gốc rồi <code>upsert</code> theo <code>(employee_id, work_date)</code>. Đừng viết kiểu "cộng thêm 0,5 công vào số đang có", vì chạy hai lần là sai.',
+ '<b>Giờ nhân viên sửa bằng đơn không được ghi đè lên lượt quẹt gốc.</b> Lưu riêng phần bổ sung kèm người duyệt. Tính lại thì gộp hai nguồn, nếu không lần chạy sau sẽ xoá mất phần đã sửa.',
+ '<b>Lương đã chốt thì không tự sửa.</b> Kỳ lương đã khoá mà có thay đổi thì ghi khoản điều chỉnh sang kỳ sau, hoặc HR mở khoá có ghi lại lịch sử. Đây là câu hỏi đào sâu rất dễ gặp.',
+ '<b>Hội thoại mẫu</b><br><b>NPV:</b> Máy ở cửa mất mạng, sáng hôm sau mới gửi dữ liệu lên thì sao?<br><b>Bạn:</b> Em tính lại riêng những ngày có dữ liệu về muộn. Mỗi lượt quẹt có unique theo nhân viên, thời điểm và thiết bị, nên máy gửi lại cũng không bị trùng.<br><b>NPV:</b> Duyệt một đơn nghỉ thì tính lại những gì?<br><b>Bạn:</b> Dạ công của những ngày trong đơn, rồi phiếu lương tháng đó. Còn thêm một khoản phụ cấp thì chỉ tính lại phiếu lương.']],
+['hrm',2,'Phiếu lương có nhiều loại phụ cấp. HR muốn thêm phụ cấp mới thì có phải sửa code không?',[
+ '<b>Tuỳ cách tính đã có hay chưa.</b> Loại phụ cấp là dữ liệu (HR tự tạo), còn <b>kiểu tính</b> là code.',
+ '<b>Điện thoại, gửi xe:</b> cố định mỗi tháng. Không cần sửa code.',
+ '<b>Ăn trưa:</b> số tiền × số ngày đi làm. Không cần sửa code.',
+ '<b>Chuyên cần:</b> chỉ có khi không đi muộn và không nghỉ không phép. <b>Phải viết thêm</b> nếu chưa có kiểu tính theo điều kiện. Làm xong lần đầu thì các khoản tương tự lại chỉ là cấu hình.',
+ '<b>Câu trả lời gọn:</b> "Thêm phụ cấp gửi xe thì HR tự tạo được, vì giống phụ cấp điện thoại. Còn chuyên cần có điều kiện đi kèm nên lần đầu em phải viết thêm."',
+ '<b>Đừng làm ô cho HR gõ công thức tự do</b> khi mới có vài kiểu tính: khó kiểm tra, dễ sai tiền, và chạy công thức bằng <code>eval()</code> là lỗ hổng bảo mật.',
+ '<b>Đổi mức phụ cấp không được làm đổi phiếu lương cũ.</b> Lưu ngày bắt đầu áp dụng cho mỗi mức, và khi chốt lương thì <b>chép tên khoản, số tiền vào phiếu</b>. Giống chép giá sản phẩm vào dòng đơn hàng.',
+ '<b>Tiền</b> lưu số nguyên (đồng) hoặc <code>DECIMAL</code>, không dùng <code>FLOAT</code>.'],
+`// Kiểu tính là code, còn từng loại phụ cấp là dữ liệu trong bảng allowances
+enum KieuTinh: string
+{
+    case CoDinh    = 'co_dinh';
+    case TheoNgay  = 'theo_ngay';
+    case ChuyenCan = 'chuyen_can';
+
+    public function tinh(int $soTien, int $ngayDiLam, int $lanMuon, int $nghiKhongPhep): int
+    {
+        return match ($this) {
+            self::CoDinh    => $soTien,
+            self::TheoNgay  => $soTien * $ngayDiLam,
+            self::ChuyenCan => $lanMuon === 0 && $nghiKhongPhep === 0 ? $soTien : 0,
+        };
+    }
+}
+
+// Ăn trưa 35.000đ x 21 ngày:   KieuTinh::TheoNgay->tinh(35000, 21, 1, 0)      // 735000
+// Chuyên cần, đi muộn 1 lần:   KieuTinh::ChuyenCan->tinh(300000, 21, 1, 0)    // 0`],
+['hrm',1,'Giới thiệu dự án HRM của bạn: hệ thống giải quyết việc gì, có thay HR tính lương không, lệch với Excel thì tin bên nào?',[
+ '<b>Câu mở đầu:</b> "Em làm HRM nội bộ, phần lịch làm việc, chấm công và phiếu lương. Trước đó HR tính bằng Excel, nhân viên muốn biết công của mình thì phải đi hỏi. Hệ thống giúp họ tự xem từng ngày, còn HR có thêm một bên để đối chiếu."',
+ '<b>Vì sao câu này tốt:</b> nó nói rõ <b>vì sao hệ thống tồn tại</b>, điều nhiều ứng viên quên nói vì vào thẳng danh sách chức năng.',
+ '<b>Có thay HR tính lương luôn không?</b> Chưa. Mục đích chính là để nhân viên tự xem công, ngày nghỉ và đơn của mình. HR vẫn tính bằng Excel rồi so với hệ thống.',
+ '<b>Hai bên lệch thì tin bên nào?</b> Không mặc định bên nào đúng. Khớp thì hoàn tất, lệch thì cùng HR xem <b>từng ngày công và từng khoản</b> để tìm lý do. Có khi hệ thống thiếu một trường hợp, có khi Excel nhập nhầm.',
+ '<b>Tìm ra lý do rồi làm gì?</b> Hệ thống sai thì sửa code và thêm test đúng trường hợp đó, để tháng sau không lặp lại.',
+ '<b>Hội thoại mẫu</b><br><b>NPV:</b> Hệ thống có thay HR tính lương luôn không?<br><b>Bạn:</b> Dạ chưa. Mục đích chính là để nhân viên tự xem công, ngày nghỉ và đơn của mình. HR vẫn tính bằng Excel, rồi so với hệ thống.<br><b>NPV:</b> Hai bên lệch thì tin bên nào?<br><b>Bạn:</b> Em không mặc định bên nào đúng. Lệch thì em với HR xem từng ngày công và từng khoản để tìm lý do.',
+ '<b>Lưu ý khi kể:</b> chi tiết "nhân viên phải đi hỏi HR", mốc 4h, ca 8h đến 17h30 và số nhân viên phải đúng với dự án của bạn. Chỗ nào không đúng thì sửa lại trước khi học thuộc.']],
+
 ['beh',1,'Hãy giới thiệu về bản thân (khoảng 2 phút).',[
  'Hiện tại: vai trò, số năm kinh nghiệm PHP, thế mạnh chính (Laravel, MySQL, e-commerce).',
  'Quá khứ: 1–2 dự án tiêu biểu kèm kết quả có số liệu.',
@@ -3012,6 +3164,93 @@ const MCQ = [
  'Copy mã nguồn controller vào tài liệu.',
  'Viết một lần lúc đầu dự án, không cần cập nhật.'],
 
+// ---------- HRM: chấm công & lương ----------
+['hrm1','Vì sao nên chốt công lúc 4h sáng hôm sau thay vì đúng 12h đêm?',
+ 'Người tăng ca qua nửa đêm mới quẹt ra, lượt ra lúc 1h sáng vẫn phải tính cho ngày hôm trước.',
+ 'Vì MySQL chỉ cho phép chạy <code>GROUP BY</code> vào giờ thấp điểm.',
+ 'Vì cron của Laravel không chạy được lúc 12h đêm.',
+ 'Để nhân viên không xem được giờ quẹt trong ngày.'],
+['hrm1','Cả ngày một nhân viên chỉ có một lượt quẹt lúc 8h. Hệ thống nên làm gì?',
+ 'Đánh dấu ngày đó thiếu giờ để nhân viên làm đơn bổ sung.',
+ 'Tự điền giờ ra 17h30 theo ca.',
+ 'Tính là nghỉ không phép.',
+ 'Lấy 8h vừa làm giờ vào vừa làm giờ ra, ghi 0 công.'],
+['hrm1','Câu lệnh <code>MIN/MAX ... GROUP BY employee_id</code> trên bảng quẹt cửa bỏ sót ai?',
+ 'Người không quẹt lần nào, vì họ không có dòng nào trong bảng.',
+ 'Người quẹt nhiều hơn hai lần.',
+ 'Người tăng ca đến 1h sáng.',
+ 'Không sót ai, <code>GROUP BY</code> trả về đủ mọi nhân viên.'],
+['hrm1','Công ty có thêm ca đêm 22h đến 6h. Mốc cắt ngày lúc 4h sáng còn đúng không?',
+ 'Không, lượt ra lúc 6h rơi sang ngày hôm sau; cần lấy lượt quẹt theo khung giờ của từng ca.',
+ 'Vẫn đúng, vì ca đêm bắt đầu trước 4h sáng.',
+ 'Không, chỉ cần dời mốc chung về 12h đêm là đủ.',
+ 'Vẫn đúng, vì chỉ lấy lượt đầu và lượt cuối.'],
+['hrm2','Ca cố định 8h đến 17h30. Nhân viên vào 9h và ở lại đến 18h30, chưa có đơn nào. Kết quả đúng?',
+ 'Vẫn ghi nhận đi muộn 60 phút; giờ ở lại không bù được.',
+ 'Đủ một công vì vẫn đủ 8 tiếng.',
+ 'Đủ một công và thêm 1 tiếng tăng ca.',
+ 'Nghỉ không phép nửa ngày.'],
+['hrm2','Nhân viên quẹt ra lúc 20h. Khi nào được tính tăng ca?',
+ 'Khi có đơn tăng ca được duyệt cho khoảng giờ đó.',
+ 'Luôn được tính, vì giờ ra muộn hơn giờ tan ca.',
+ 'Khi ở lại quá 2 tiếng.',
+ 'Khi ngày đó nhân viên không đi muộn.'],
+['hrm3','300 nhân viên, 30 ngày, 3 loại dữ liệu, query trong vòng lặp. Cách giảm từ khoảng 27.000 xuống hơn chục query?',
+ 'Chia lô 100 nhân viên, mỗi loại dữ liệu một query cho cả tháng, rồi tính trong bộ nhớ.',
+ 'Thêm index cho cả ba bảng.',
+ 'Chuyển vòng lặp vào queue.',
+ 'Bọc toàn bộ vòng lặp trong một transaction.'],
+['hrm3','Đã <code>load("attendances")</code>, nhưng trong vòng lặp viết <code>$e->attendances()->where(...)->first()</code>. Điều gì xảy ra?',
+ 'Mỗi vòng lặp vẫn chạy một query mới, vì có dấu ngoặc là gọi query builder.',
+ 'Laravel tự lấy từ dữ liệu đã nạp, không query.',
+ 'Báo lỗi vì quan hệ đã được nạp.',
+ 'Trả về <code>null</code> vì dữ liệu đã nằm trong bộ nhớ.'],
+['hrm3','Lấy các đơn nghỉ có ảnh hưởng tới tháng 11. Điều kiện nào đúng?',
+ '<code>from_date &lt;= 30/11</code> và <code>to_date &gt;= 1/11</code>',
+ '<code>from_date</code> nằm trong khoảng 1/11 đến 30/11',
+ '<code>from_date &gt;= 1/11</code> và <code>to_date &lt;= 30/11</code>',
+ '<code>to_date</code> nằm trong khoảng 1/11 đến 30/11'],
+['hrm3','Nhân viên mở xem công hằng ngày. Cách nào giúp trang nhẹ nhất mà số liệu vẫn đúng?',
+ 'Lưu sẵn kết quả từng ngày vào bảng riêng, đơn được duyệt thì tính lại đúng những ngày đó.',
+ 'Mỗi lần mở trang thì tính lại cả tháng từ bảng quẹt cửa.',
+ 'Cache trang 30 ngày, không cần xoá khi có đơn mới.',
+ 'Tính một lần vào cuối tháng, trong tháng để trống.'],
+['hrm4','HR thêm một khoản phạt cho nhân viên. Cần tính lại những gì?',
+ 'Chỉ phiếu lương, vì khoản phạt không làm đổi công.',
+ 'Công của cả tháng, rồi tới phiếu lương.',
+ 'Công và lương của cả công ty.',
+ 'Không cần tính lại gì.'],
+['hrm4','Máy ở cửa mất mạng rồi gửi lại cả những lượt đã gửi. Làm sao để không bị trùng?',
+ 'Unique theo nhân viên, thời điểm và thiết bị, ghi bằng <code>insertOrIgnore</code>.',
+ 'Xoá hết lượt quẹt của ngày đó rồi ghi lại.',
+ 'Unique theo nhân viên và ngày.',
+ 'Kiểm tra bằng <code>exists()</code> trước mỗi lần ghi, không cần ràng buộc.'],
+['hrm4','Lương tháng 11 đã chốt, sang tháng 12 mới duyệt một đơn của tháng 11. Nên xử lý thế nào?',
+ 'Giữ nguyên kỳ đã chốt, ghi khoản điều chỉnh sang kỳ sau (hoặc HR mở khoá có lưu lịch sử).',
+ 'Tự động tính lại và ghi đè phiếu lương tháng 11.',
+ 'Từ chối đơn vì đã quá hạn, không cần báo ai.',
+ 'Xoá phiếu lương tháng 11 rồi tạo lại.'],
+['hrm5','Khoản nào thường cần lập trình viên viết thêm code trong lần đầu?',
+ 'Chuyên cần: chỉ có khi không đi muộn và không nghỉ không phép.',
+ 'Gửi xe: cố định mỗi tháng, giống phụ cấp điện thoại.',
+ 'Ăn trưa: số tiền × số ngày đi làm, đã có kiểu tính này.',
+ 'Tăng mức phụ cấp điện thoại từ tháng sau.'],
+['hrm5','Từ tháng 12 phụ cấp ăn trưa tăng giá. Làm sao để phiếu lương tháng 11 không đổi theo?',
+ 'Lưu mức theo ngày áp dụng, và chép số tiền vào phiếu khi chốt lương.',
+ 'Phiếu lương luôn đọc mức hiện tại trong bảng phụ cấp.',
+ 'Xoá loại phụ cấp cũ rồi tạo loại mới cùng tên.',
+ 'Ghi số tiền thẳng trong code, mỗi lần tăng thì deploy lại.'],
+['hrm6','Kết quả của hệ thống lệch với Excel của HR. Câu trả lời tốt nhất?',
+ 'Không mặc định bên nào đúng; cùng HR xem từng ngày công, từng khoản để tìm lý do.',
+ 'Tin hệ thống, vì code không nhập nhầm.',
+ 'Tin Excel, vì HR làm lâu năm.',
+ 'Lấy trung bình hai kết quả.'],
+['hrm6','Khi giới thiệu dự án HRM, mở đầu thế nào là tốt nhất?',
+ 'Nói trước đây mọi người gặp khó gì, hệ thống giúp gì và mình làm phần nào.',
+ 'Liệt kê toàn bộ bảng trong database.',
+ 'Đọc danh sách công nghệ và phiên bản.',
+ 'Nói ngay phần khó nhất về tối ưu query.'],
+
 // ---------- Hành vi ----------
 ['beh1','Phần giới thiệu bản thân khoảng 2 phút nên tập trung vào gì?',
  'Kinh nghiệm liên quan tới JD (PHP/Laravel, e-commerce), 1–2 thành tựu có số liệu, và vì sao bạn hợp vị trí.',
@@ -3082,6 +3321,7 @@ const JD = [
  ['Bảo mật ứng dụng web','Nice to have',['sec']],
  ['Dự án thị trường Nhật','Nice to have',['doc']],
  ['Stripe PHP','Nice to have',['ec'],q=>/Stripe|webhook|subscription|tiền/i.test(q.src+' '+q.q)],
+ ['Dự án HRM: chấm công & phiếu lương','Phỏng vấn',['hrm']],
  ['Kỹ năng mềm & kinh nghiệm','Phỏng vấn',['beh']]
 ];
 
