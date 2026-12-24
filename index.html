@@ -1681,6 +1681,57 @@ ORDER BY revenue DESC LIMIT 5;`],
 
 // Bản đầy đủ: demo-dang-ky-tin-chi/laravel/DangKyService.php
 // Tự chạy tranh chấp: php demo-dang-ky-tin-chi/race.php 30`],
+['db',3,'Import điểm từ Excel: file có vài dòng lỗi, giảng viên import lại nhiều lần, có người sửa điểm cùng lúc. Bạn thiết kế thế nào?',[
+ '<b>Vì sao câu này hay:</b> đọc file thì dễ, cái khó là <b>file người dùng luôn có lỗi</b>. Người phỏng vấn muốn nghe cách bạn xử lý lỗi, import lại, và tranh chấp, không phải tên thư viện đọc Excel.',
+ '<b>60 dòng sai 3 dòng, bỏ cả file hay lưu 57?</b> Với điểm số: <b>không lưu một phần</b>, vì giảng viên dễ tưởng đã xong hết. Tách hai bước: ① đọc file → hiện <b>bản xem trước</b>, dòng nào lỗi thì báo rõ số dòng, cột, lý do; ② hết lỗi và giảng viên <b>xác nhận</b> thì mới lưu, trong một transaction. Đây là lựa chọn nghiệp vụ: với dữ liệu các dòng độc lập (danh bạ, sản phẩm) thì lưu phần đúng và trả file lỗi cũng hợp lý.',
+ '<b>Lỗi dữ liệu dễ sót nhất:</b> ô trống ép sang số thành <b>0</b> (<code>(float) \'\'</code> → <code>0.0</code>), sinh viên chưa có điểm lại bị 0 điểm; <code>(float) \'8,5\'</code> → <code>8.0</code> mà <b>PHP không báo gì</b>. Ngoài ra: Excel tự đổi <code>8.5</code> thành ngày tháng, mã sinh viên mất số 0 ở đầu, một sinh viên xuất hiện 2 dòng, sinh viên không thuộc lớp.',
+ '<b>Import lại không bị trùng:</b> <code>UNIQUE (section_id, student_id)</code> + <code>upsert()</code>: có rồi thì cập nhật, chưa có thì thêm. Bản xem trước hiện cả <b>điểm cũ và điểm mới</b> để giảng viên thấy mình đang đè lên cái gì. Ô trống nghĩa là "bỏ qua" hay "xoá điểm" phải quy ước rõ.',
+ '<b>Bẫy <code>upsert()</code>:</b> nó <b>không gọi model event</b>, nên observer ghi lịch sử không chạy. Cách làm: lấy điểm cũ ra trước, so với điểm mới, rồi ghi lịch sử (ai sửa, cũ, mới, lúc nào) cho <b>những dòng thật sự thay đổi</b>, trong <b>cùng transaction</b>. Trên MySQL, <code>upsert</code> dựa vào unique index có thật trong bảng và bỏ qua tham số thứ hai, nên thiếu index là bị trùng dòng.',
+ '<b>Từ lúc xem trước đến lúc xác nhận, có người khác sửa điểm:</b> bản xem trước đã cũ. Khi xác nhận, <b>so điểm hiện tại với điểm lúc xem trước</b>; khác thì báo giảng viên xem lại, không tự đè lên. Đây là khoá lạc quan. Khoá dòng lớp học phần (<code>lockForUpdate()</code>) trước khi so, để hai người cùng bấm xác nhận phải lần lượt.',
+ '<b>Đừng quên bảo mật:</b> kiểm tra giảng viên có dạy lớp đó và lớp chưa khoá điểm, ở <b>cả hai bước</b>. Dữ liệu xem trước lưu ở server; client chỉ gửi mã lượt import, không gửi lại điểm (nếu không sẽ bị sửa giữa chừng).',
+ '<b>Nếu làm lại, em đổi gì:</b> cho tải <b>file mẫu có sẵn danh sách sinh viên của lớp</b>, giảng viên chỉ điền cột điểm. Bớt được nhiều lỗi ngay từ đầu.',
+ '<b>Hội thoại mẫu</b><br><b>NPV:</b> Em kể một chức năng mà em thấy khó hơn vẻ ngoài của nó đi.<br><b>Bạn:</b> Dạ, import điểm từ Excel. Đọc file thì dễ, cái khó là file người dùng luôn có lỗi. Một lớp 60 dòng mà sai 3 dòng thì bỏ cả file, hay lưu 57 dòng kia?<br><b>NPV:</b> Thế em chọn cách nào?<br><b>Bạn:</b> Em không lưu một phần, vì giảng viên dễ tưởng là đã xong hết. Em tách hai bước: xem trước có báo lỗi từng dòng, xác nhận rồi mới lưu trong một transaction.<br><b>NPV:</b> Import lần hai thì sao? Có lưu lịch sử sửa điểm không?<br><b>Bạn:</b> Em đặt unique theo lớp và sinh viên rồi dùng <code>upsert</code>. <code>upsert</code> không gọi event nên em tự lấy điểm cũ ra so, ghi lịch sử cho dòng thay đổi trong cùng transaction.<br><b>NPV:</b> Đang xem trước mà người khác sửa điểm?<br><b>Bạn:</b> Khi xác nhận em so lại điểm hiện tại với điểm lúc xem trước, khác thì báo xem lại, không tự đè.',
+ '<b>Lưu ý khi kể:</b> chỉ nói "em đã làm" với phần bạn thật sự làm. Phần nào chưa có trong dự án thì nói "nếu làm lại em sẽ...", vì người phỏng vấn thường hỏi tiếp chi tiết.'],
+`// Đọc điểm: ô trống là null, KHÔNG phải 0; sai định dạng thì báo lỗi, không ép kiểu
+function docDiem(mixed $o): ?float
+{
+    $s = str_replace(',', '.', trim((string) $o));      // "8,5" -> "8.5"
+    if ($s === '') {
+        return null;                                    // chưa có điểm
+    }
+    if (! preg_match('/^\\d{1,2}(\\.\\d{1,2})?$/', $s) || (float) $s > 10) {
+        throw new InvalidArgumentException("Điểm không hợp lệ: \\"$o\\"");
+    }
+    return (float) $s;
+}
+
+// Bước xác nhận. $dong: [student_id => ['cu' => điểm lúc xem trước, 'moi' => điểm trong file]]
+DB::transaction(function () use ($sectionId, $dong, $userId) {
+    DB::table('sections')->where('id', $sectionId)->lockForUpdate()->first();
+
+    $hienTai = Grade::where('section_id', $sectionId)
+        ->whereIn('student_id', array_keys($dong))->pluck('score', 'student_id');
+    $so = fn ($d) => $d === null ? null : number_format((float) $d, 2, '.', '');
+
+    $luu = $lichSu = [];
+    foreach ($dong as $sv => $d) {
+        $db = $so($hienTai[$sv] ?? null);
+        if ($db !== $so($d['cu'])) {
+            throw new DomainException('Điểm đã bị người khác sửa, hãy xem lại');
+        }
+        if ($db === $so($d['moi'])) {
+            continue;                                   // không đổi: không lưu, không ghi lịch sử
+        }
+        $luu[] = ['section_id' => $sectionId, 'student_id' => $sv, 'score' => $d['moi']];
+        $lichSu[] = ['section_id' => $sectionId, 'student_id' => $sv, 'old_score' => $db,
+            'new_score' => $d['moi'], 'changed_by' => $userId, 'created_at' => now()];
+    }
+
+    if ($luu) {
+        Grade::upsert($luu, ['section_id', 'student_id'], ['score']);   // KHÔNG chạy model event
+        DB::table('grade_histories')->insert($lichSu);                  // nên tự ghi lịch sử
+    }
+});`],
 
 ['perf',2,'Một trang đột nhiên chậm. Bạn điều tra thế nào?',[
  'Đo trước: APM (New Relic, Datadog), Telescope/Debugbar, log thời gian; xác định chậm ở DB, PHP, API ngoài hay frontend.',
@@ -1704,6 +1755,29 @@ ORDER BY revenue DESC LIMIT 5;`],
  'Giới hạn theo user/IP/API key; trả 429 kèm <code>Retry-After</code>.',
  'Thuật toán: fixed window, sliding window, token bucket.',
  'Cách định nghĩa từng luật trong <code>boot()</code> và gắn vào route: xem thẻ "Chống brute-force… combo boot() + middleware throttle" ở nhóm Bảo mật web.']],
+['perf',3,'Phòng đào tạo import điểm toàn trường, file 50.000 dòng. Bạn thay đổi gì so với import một lớp?',[
+ '<b>Vì sao không làm trong request được nữa:</b> vượt <code>max_execution_time</code> hoặc timeout của Nginx, nạp cả file vào RAM gây hết bộ nhớ, và người dùng nhìn trang quay mà không biết tới đâu.',
+ '<b>Đưa vào queue:</b> request chỉ lưu file, tạo bản ghi <code>imports</code> (trạng thái, tổng số dòng, đã xử lý, số lỗi) rồi trả về ngay. Job xử lý phía sau, trang hỏi tiến độ định kỳ (polling) hoặc nhận qua WebSocket.',
+ '<b>Đọc từng phần:</b> dùng thư viện đọc theo dòng (OpenSpout) hoặc <code>WithChunkReading</code> của Laravel Excel, không nạp cả file. Tra sinh viên theo lô bằng <code>whereIn</code>, tránh mỗi dòng một query (50.000 dòng = 50.000 query).',
+ '<b>Không giữ một transaction cho cả file:</b> khoá quá nhiều dòng quá lâu, người khác bị chặn, và lỗi ở cuối thì rollback tất cả. Chia transaction <b>theo từng lớp</b>: mỗi lớp hoặc vào hết hoặc không vào dòng nào. Đây là đơn vị có nghĩa với người dùng, hơn là cắt cứng 500 dòng làm một lớp bị lưu nửa chừng.',
+ '<b>File 5.000 dòng, sai 30 dòng:</b> vẫn kiểm tra toàn bộ trước, báo lỗi <b>theo từng dòng</b> và cho tải file chỉ gồm các dòng lỗi kèm lý do. Lớp nào sạch thì cho lưu, lớp nào có lỗi thì giữ lại cả lớp, và hiện rõ "đã lưu 98 lớp, 2 lớp chưa lưu".',
+ '<b>Job có thể chạy lại:</b> worker chết giữa chừng thì queue chạy lại job, nên mỗi job phải <b>idempotent</b>: unique key + <code>upsert</code>, và chỉ ghi lịch sử khi điểm thật sự thay đổi. Chạy lại lần hai không sinh thêm dòng nào.',
+ '<b>Trong Laravel:</b> <code>Bus::batch()</code> gồm mỗi lớp một job, có sẵn <code>progress()</code>, <code>then()</code>, <code>catch()</code>; thêm <code>allowFailures()</code> để một lớp lỗi không huỷ cả batch. Đặt <code>retry_after</code> lớn hơn <code>timeout</code> của job, nếu không job đang chạy sẽ bị worker khác chạy trùng.',
+ '<b>Gợi ý cách nói:</b> "Một lớp thì không tới mức đó, nhưng nếu phòng đào tạo import toàn trường thì em đưa vào queue, đọc từng phần và hiện tiến độ. Em không giữ một transaction cho cả file nữa mà chia theo từng lớp, lớp nào lỗi thì giữ lại cả lớp và báo rõ. Job có thể bị chạy lại nên em dùng unique key với upsert để không bị trùng."'],
+`// Request: chỉ nhận file rồi trả về ngay
+$import = Import::create(['user_id' => $request->user()->id, 'status' => 'pending',
+    'path' => $request->file('file')->store('imports')]);
+PhanTichFileDiem::dispatch($import->id);      // đọc theo từng phần, kiểm tra lỗi, tách theo lớp
+return response()->json(['import_id' => $import->id], 202);
+
+// Sau khi người dùng xác nhận: mỗi lớp một job, mỗi job một transaction
+$batch = Bus::batch($cacLopHopLe->map(fn ($lop) => new LuuDiemMotLop($import->id, $lop->id)))
+    ->allowFailures()                         // một lớp lỗi không huỷ các lớp khác
+    ->finally(fn () => Import::whereKey($import->id)->update(['status' => 'done']))
+    ->dispatch();
+
+// Trang tiến độ
+Bus::findBatch($batch->id)->progress();       // 0..100`],
 
 ['ec',2,'Thiết kế bảng cho đơn hàng trong hệ thống thương mại điện tử?',[
  '<code>orders</code> (mã, khách, trạng thái, tổng, phí ship, giảm giá, địa chỉ snapshot), <code>order_items</code> (sản phẩm, SKU, tên, đơn giá, số lượng tại thời điểm mua).',
@@ -2595,6 +2669,36 @@ const MCQ = [
  'Giảm sĩ số trước, sau đó mới <code>DELETE</code> ghi danh.',
  'Dùng <code>GREATEST(enrolled_count - 1, 0)</code> để sĩ số không bị âm.',
  'Giảm sĩ số trong một queue job riêng, chạy sau 5 giây.'],
+['db16','File điểm một lớp có 60 dòng, sai 3 dòng. Cách xử lý phù hợp nhất?',
+ 'Hiện bản xem trước, báo rõ từng dòng lỗi; hết lỗi và giảng viên xác nhận mới lưu tất cả trong một transaction.',
+ 'Lưu 57 dòng đúng rồi báo "Import thành công".',
+ 'Từ chối cả file với thông báo chung "File không hợp lệ".',
+ 'Lưu cả 60 dòng, dòng lỗi ghi tạm 0 điểm để sửa sau.'],
+['db16','Trong PHP, <code>(float) "8,5"</code> và <code>(float) ""</code> (ô trống) cho kết quả gì?',
+ '<code>8.0</code> và <code>0.0</code>, không có cảnh báo nào.',
+ '<code>8.5</code> và <code>null</code>.',
+ 'Cả hai đều ném <code>TypeError</code>.',
+ '<code>85.0</code> và <code>0.0</code>, kèm warning.'],
+['db16','Giảng viên import lại file lần thứ hai. Làm sao để điểm không bị trùng dòng?',
+ 'Đặt <code>UNIQUE (section_id, student_id)</code> và dùng <code>upsert()</code>.',
+ 'Dùng <code>upsert()</code> là đủ, bảng không cần unique index.',
+ 'Xoá hết điểm của lớp rồi <code>insert()</code> lại từ đầu.',
+ 'Chặn import nếu tên file đã từng được tải lên.'],
+['db16','Lịch sử sửa điểm được ghi bằng Observer. Chuyển sang <code>upsert()</code> thì điều gì xảy ra?',
+ 'Observer không chạy vì <code>upsert()</code> không gọi model event; phải tự so điểm cũ với mới và ghi lịch sử trong cùng transaction.',
+ 'Observer vẫn chạy bình thường cho từng dòng.',
+ 'Observer chỉ chạy cho các dòng được thêm mới.',
+ 'Laravel ném exception vì model có Observer không dùng được <code>upsert()</code>.'],
+['db16','Giảng viên đang xem trước thì người khác sửa điểm. Lúc bấm xác nhận nên làm gì?',
+ 'So điểm hiện tại với điểm lúc xem trước; khác thì báo giảng viên xem lại, không tự đè lên.',
+ 'Cứ ghi đè, vì người xác nhận sau cùng luôn đúng.',
+ 'Giữ <code>lockForUpdate()</code> từ lúc mở bản xem trước tới lúc xác nhận.',
+ 'Âm thầm bỏ qua những dòng bị thay đổi và báo thành công.'],
+['db16','Ở bước xác nhận import, client nên gửi gì lên server?',
+ 'Mã lượt import; server dùng dữ liệu xem trước đã lưu và kiểm tra lại quyền.',
+ 'Toàn bộ bảng điểm đang hiển thị, để server khỏi phải lưu tạm.',
+ 'Bảng điểm kèm cờ <code>valid=true</code> để bỏ qua bước kiểm tra.',
+ 'Đường dẫn file trên máy giảng viên.'],
 
 // ---------- Hiệu năng & kiến trúc ----------
 ['perf1','Một trang đột nhiên chậm. Cách điều tra hợp lý?',
@@ -2622,6 +2726,21 @@ const MCQ = [
  'Gọi <code>sleep(1)</code> trong mỗi request.',
  'Chỉ giới hạn ở frontend.',
  'Đếm bằng biến static trong controller.'],
+['perf6','Import điểm toàn trường 50.000 dòng, nên chia transaction thế nào?',
+ 'Mỗi lớp học phần một transaction: lớp nào lỗi thì giữ lại cả lớp đó, không ảnh hưởng lớp khác.',
+ 'Một transaction cho cả file để đảm bảo toàn vẹn.',
+ 'Cứ 500 dòng một transaction, không cần quan tâm ranh giới lớp.',
+ 'Không dùng transaction để chạy cho nhanh.'],
+['perf6','Worker chết giữa chừng, queue chạy lại job import. Điều gì giúp dữ liệu không bị sai?',
+ 'Job idempotent: unique key + <code>upsert()</code>, chỉ ghi lịch sử khi điểm thật sự thay đổi.',
+ 'Đặt <code>$tries = 1</code> là đủ, vì job sẽ không bao giờ chạy lại.',
+ 'Tăng <code>memory_limit</code> cho worker.',
+ 'Dùng <code>insert()</code> và xoá dòng trùng vào cuối ngày.'],
+['perf6','Vì sao import 50.000 dòng nên đưa vào queue thay vì xử lý ngay trong request?',
+ 'Tránh timeout và hết bộ nhớ, người dùng thấy được tiến độ, và lỗi giữa chừng có thể chạy lại.',
+ 'Vì queue làm mỗi câu SQL chạy nhanh hơn.',
+ 'Vì trong request không dùng được transaction.',
+ 'Vì queue tự động sửa các dòng dữ liệu lỗi.'],
 
 // ---------- E-commerce & Stripe ----------
 ['ec1','Vì sao <code>order_items</code> cần lưu lại tên và giá sản phẩm tại thời điểm mua?',
