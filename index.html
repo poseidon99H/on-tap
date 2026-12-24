@@ -2242,7 +2242,23 @@ enum KieuTinh: string
 ['beh',2,'Deadline gấp nhưng task phát sinh thêm, bạn xử lý thế nào? Bạn ước lượng task ra sao?',[
  'Ước lượng: chia nhỏ task, dựa vào việc tương tự đã làm, cộng thời gian cho test/review/rủi ro.',
  'Khi có thay đổi: báo sớm cho leader, đưa lựa chọn (giảm phạm vi, dời hạn, thêm người) kèm ảnh hưởng.',
- 'Không âm thầm làm thêm giờ rồi trễ mà không báo.']]
+ 'Không âm thầm làm thêm giờ rồi trễ mà không báo.']],
+['beh',2,'Tổng kết 4 chủ đề dự án để kể khi phỏng vấn: đăng ký tín chỉ, import điểm, đăng ký gói cước, HRM. Hỏi gì thì kể chủ đề nào?',[
+ '<b>Cách dùng:</b> mở bằng <b>một câu nêu chỗ khó</b>, nói 2–3 ý chính, rồi dừng để người phỏng vấn hỏi tiếp. Đừng đọc hết một lượt.',
+ '<b>1. Đăng ký tín chỉ (web trường)</b><br><b>Mở đầu:</b> "Bình thường chỉ là thêm một bản ghi, nhưng đến giờ mở đăng ký, lớp còn một chỗ mà hai sinh viên bấm cùng lúc thì cả hai đều đăng ký được."<br><b>Tranh chỗ:</b> <code>lockForUpdate()</code> trong transaction, có khoá rồi mới kiểm tra. Unique index chặn bấm đúp.<br><b>Lag:</b> chia ca theo khoá, rồi cache, cuối cùng mới tới phòng chờ.<br><b>Dễ bị vặn:</b> "Khoá vậy có chậm không?" → Người đăng ký cùng một lớp phải xếp hàng, lớp khác không ảnh hưởng, và transaction rất ngắn. Muốn giữ khoá ngắn hơn nữa thì dùng UPDATE có điều kiện.<br><b>Hỏi sâu hơn:</b> "Một người mở 2 tab đăng ký hai lớp khác nhau?" → Khoá thêm dòng sinh viên.',
+ '<b>2. Import điểm từ Excel (web trường)</b><br><b>Mở đầu:</b> "Đọc file không khó, em quan tâm lúc file sai thì giảng viên sửa thế nào cho nhanh."<br><b>File lỗi:</b> không lưu gì, trả lại đúng file kèm chú thích từng ô sai.<br><b>Ô trống:</b> là chưa có điểm, không phải 0.<br><b>Lịch sử:</b> lưu ai import lần cuối, kèm file gốc. Muốn biết <b>từng điểm</b> đổi từ mấy sang mấy thì cần thêm bảng lịch sử.<br><b>Dễ bị vặn:</b> "Hai người cùng nhập thì sao?" → Đại học thường một giảng viên phụ trách một lớp học phần nên hiếm gặp; trường phổ thông thì chia theo môn. Nếu vẫn xảy ra thì so điểm trước khi lưu, khác thì báo xem lại.',
+ '<b>3. Đăng ký gói cước (nhà mạng)</b><br><b>Mở đầu:</b> "Giao diện chỉ có một nút, nhưng khi hệ thống bên kia không trả lời, mình không biết khách đã bị trừ tiền chưa."<br><b>Trước khi gọi:</b> lưu giao dịch kèm mã riêng.<br><b>Chưa rõ kết quả:</b> báo đang xử lý, dặn đừng thanh toán lại, rồi tra kết quả theo mã.<br><b>Đã trả tiền mà chưa có gói:</b> tách hai trạng thái, chuyển vận hành kích hoạt hoặc hoàn tiền.<br><b>Dễ bị vặn:</b> "Sao không báo thất bại luôn?" → Timeout là chưa biết, không phải thất bại.',
+ '<b>4. Chấm công, tính lương (HRM)</b><br><b>Mở đầu:</b> "Nhân viên xem giờ ra vào ngay trên app, công cập nhật mỗi ngày. Cuối tháng HR tính bằng Excel rồi đối chiếu với hệ thống."<br><b>Chấm công:</b> cửa ra vào kiêm máy chấm, tính lúc 4h sáng theo lượt đầu và lượt cuối.<br><b>Tính công:</b> ghép ca, đơn nghỉ và ngày lễ. Tăng ca phải có đơn được duyệt.<br><b>Hiệu năng:</b> 27.000 query xuống hơn chục nhờ lấy theo lô.<br><b>Dễ bị vặn:</b> "Lệch với Excel thì tin bên nào?" → Không mặc định bên nào, cùng HR xem từng ngày công.',
+ '<b>Thứ tự ôn:</b> 4 và 3 trước vì là việc đã làm thật, rồi đến 1, cuối cùng là 2.',
+ '<b>Phần nào chưa làm thật thì nói rõ:</b> "phần này em chưa làm trong dự án, em có tự dựng bản thử để kiểm chứng". Người phỏng vấn thường hỏi tới số liệu và sự cố thật, nên nhận nhầm rất dễ lộ và làm mất tin cả những phần đã làm thật.',
+ '<b>Ôn chi tiết:</b> tìm "tín chỉ", "import điểm", "gói cước" ở trang Câu hỏi, hoặc chọn chủ đề HRM.'],
+`HỌ HỎI                                KỂ CHỦ ĐỀ
+------------------------------------  -------------------------
+Công ty gần nhất em làm gì?           4. HRM
+Nhiều request cùng lúc?               1. Đăng ký tín chỉ
+Gọi API bên thứ ba, thanh toán?       3. Gói cước
+Xử lý file, dữ liệu người dùng?       2. Import điểm
+Tối ưu query, hiệu năng?              4. HRM, rồi 1. Đăng ký tín chỉ`]
 ];
 
 // Câu trắc nghiệm: [mã thẻ, câu hỏi, đáp án ĐÚNG, sai 1, sai 2, sai 3]
@@ -3296,7 +3312,32 @@ const MCQ = [
  'Báo sớm, đánh giá ảnh hưởng, cùng PM/khách ưu tiên lại phạm vi hoặc dời mốc; ước lượng có buffer và chia nhỏ task.',
  'Âm thầm làm thêm giờ, không báo ai.',
  'Bỏ qua test để kịp hạn.',
- 'Từ chối task mới.']
+ 'Từ chối task mới.'],
+['beh10','NPV hỏi: "Em đã từng làm việc với API bên thứ ba hoặc thanh toán chưa?" Nên kể chủ đề nào?',
+ 'Đăng ký gói cước: API không trả lời thì chưa biết khách đã bị trừ tiền hay chưa.',
+ 'HRM: 27.000 query xuống hơn chục.',
+ 'Import điểm: file Excel có dòng lỗi.',
+ 'Đăng ký tín chỉ: hai người giành một chỗ.'],
+['beh10','NPV hỏi: "Nhiều request vào cùng lúc thì em xử lý thế nào?" Câu mở đầu nào hợp nhất?',
+ 'Lớp còn một chỗ mà hai sinh viên bấm cùng lúc thì cả hai đều đăng ký được.',
+ 'Đọc file không khó, em quan tâm lúc file sai thì sửa thế nào cho nhanh.',
+ 'Cuối tháng HR tính bằng Excel rồi đối chiếu với hệ thống.',
+ 'Em dùng Laravel, MySQL và Redis.'],
+['beh10','NPV hỏi về tối ưu query và hiệu năng. Nên kể chủ đề nào trước?',
+ 'HRM: lấy dữ liệu theo lô và lưu sẵn công từng ngày.',
+ 'Đăng ký gói cước: tách hai trạng thái.',
+ 'Import điểm: ô trống không phải 0.',
+ 'Mức lương mong muốn.'],
+['beh10','NPV vặn: "Khoá dòng lớp học phần như vậy có chậm không?" Trả lời thế nào?',
+ 'Chỉ người đăng ký cùng lớp đó phải xếp hàng, và transaction rất ngắn.',
+ 'Không chậm, vì khoá dòng không bắt ai phải chờ.',
+ 'Có, nên em bỏ khoá và chấp nhận vượt sĩ số.',
+ 'Không, vì khoá áp dụng cho cả bảng nên chỉ cần một lần.'],
+['beh10','NPV hỏi sâu vào một phần bạn chưa làm thật trong dự án. Cách trả lời tốt nhất?',
+ 'Nói rõ chưa làm trong dự án, rồi trình bày cách mình sẽ làm hoặc bản thử đã tự dựng.',
+ 'Nhận là đã làm, dùng số liệu của bản thử.',
+ 'Nói đồng nghiệp làm rồi chuyển chủ đề.',
+ 'Im lặng chờ câu hỏi khác.']
 ];
 
 const CARD = {}; const cnt = {};
