@@ -1646,6 +1646,41 @@ FROM orders o JOIN order_items oi ON oi.order_id = o.id
 WHERE o.status = 'paid' AND o.created_at >= NOW() - INTERVAL 30 DAY
 GROUP BY oi.product_id
 ORDER BY revenue DESC LIMIT 5;`],
+['db',3,'Đăng ký tín chỉ: 300 sinh viên cùng giành 40 slot của một lớp học phần. Bạn xử lý tranh chấp thế nào?',[
+ '<b>Vấn đề gốc:</b> "đọc sĩ số → kiểm tra còn chỗ → ghi" là <b>3 bước tách rời</b> (check-then-act). Giữa lúc đọc và lúc ghi, nhiều request khác cũng đọc thấy "còn chỗ". Có hai hậu quả: <b>vượt sĩ số</b> và <b>lost update</b> (cột đếm sai vì ghi đè lên nhau).',
+ '<b>Số đo thật</b> (thư mục <code>demo-dang-ky-tin-chi</code>, MySQL 8.4, 30 tiến trình PHP, 300 sinh viên, 40 slot, giả lập 3ms xử lý): không khoá → <b>300/40</b> người vào lớp, cột đếm chỉ ghi 13. Chỉ bọc transaction → vẫn <b>300/40</b>. Ba cách đúng bên dưới → đúng <b>40/40</b>.',
+ '<b>Transaction không tự chống tranh chấp:</b> nó đảm bảo "cùng thành công hoặc cùng huỷ". <code>SELECT</code> thường ở REPEATABLE READ đọc snapshot và <b>không khoá dòng</b>, nên hai transaction vẫn cùng thấy còn 1 chỗ.',
+ '<b>Cách 1, khoá bi quan:</b> <code>SELECT ... FOR UPDATE</code> (<code>lockForUpdate()</code>) dòng lớp học phần, kiểm tra rồi ghi. Dễ hiểu, chắc chắn. Đổi lại mọi người xếp hàng ở một dòng, nên transaction phải ngắn.',
+ '<b>Cách 2, khoá lạc quan:</b> cột <code>version</code>, <code>UPDATE ... WHERE version = ?</code>, 0 dòng thì đọc lại và thử lại. Hợp khi <b>ít</b> đụng độ. Lúc mở đăng ký thì đụng độ rất cao: trong demo có khoảng 130/300 lượt hết số lần thử. Mỗi lần thử lại phải là <b>transaction mới</b>, nếu không sẽ đọc mãi snapshot cũ.',
+ '<b>Cách 3, UPDATE có điều kiện (nên chọn):</b> <code>UPDATE sections SET enrolled_count = enrolled_count + 1 WHERE id = ? AND enrolled_count &lt; capacity</code>. Kiểm tra và ghi là <b>một câu lệnh</b>; số dòng bị ảnh hưởng bằng 0 nghĩa là hết chỗ. Giữ khoá ngắn nhất.',
+ '<b>Bẫy deadlock:</b> phải <b>giữ chỗ trước, INSERT ghi danh sau</b>. Nếu INSERT trước, khoá ngoại đặt khoá chia sẻ (S) lên dòng lớp; sau đó ai cũng cần khoá độc quyền (X) để UPDATE nên chờ lẫn nhau. Trong demo, đảo thứ tự gây <b>290/300 deadlock</b>.',
+ '<b>Tranh chấp thứ hai hay bị quên, một sinh viên mở 2 tab:</b> đăng ký cùng lúc hai lớp <b>khác nhau</b>. Khoá dòng lớp không giúp gì vì là hai dòng khác nhau; cả hai request đều thấy tổng tín chỉ còn đủ (write skew). Cách sửa: khoá dòng <b>sinh viên</b> trước, rồi mới kiểm tra tín chỉ và trùng lịch. <b>Khoá trước, đọc sau.</b>',
+ '<b>Bấm đúp:</b> <code>UNIQUE (student_id, section_id)</code>. Kiểm tra bằng code là chưa đủ, ràng buộc ở DB mới là chốt chặn cuối. Lỗi 1062 → rollback → slot vừa giữ được trả lại. Thêm <code>CHECK (enrolled_count &lt;= capacity)</code> (MySQL 8.0.16+) làm lưới an toàn.',
+ '<b>Huỷ đăng ký:</b> chỉ giảm sĩ số khi <code>DELETE</code> xoá được <b>đúng 1 dòng</b>. Nếu không, bấm huỷ 5 lần sẽ trả lại 5 slot. Lấy khoá theo cùng thứ tự với lúc đăng ký: sinh viên → lớp → ghi danh.',
+ '<b>Khi tải rất lớn (giờ mở cổng):</b> khoá DB lo tính đúng, còn chịu tải cần thêm: chia đợt theo khoá/khối, phòng chờ, rate limit, cache danh sách lớp (chỉ để hiển thị). Có thể đẩy vào queue rồi báo kết quả sau, hoặc giữ slot bằng Redis (Lua) và đối soát về DB. Nên đo trước rồi mới thêm.',
+ '<b>Gợi ý cách nói:</b> "Rủi ro lớn nhất là đọc sĩ số rồi mới ghi, hai request cùng thấy còn một chỗ. Em gộp kiểm tra và ghi vào một câu UPDATE có điều kiện <code>enrolled_count &lt; capacity</code>, 0 dòng bị ảnh hưởng là hết chỗ, rồi mới INSERT ghi danh trong cùng transaction. Unique key chống bấm đúp. Ngoài ra em khoá dòng sinh viên, vì một người mở hai tab có thể vượt số tín chỉ hoặc trùng lịch. Em đã viết script nhiều tiến trình để kiểm chứng: không khoá thì 300 người vào lớp 40 chỗ, sửa xong thì đúng 40."',
+ '<b>Khi gắn với dự án của bạn:</b> chuẩn bị sẵn số liệu thật (bao nhiêu học sinh, mở đăng ký lúc nào, từng gặp lỗi gì). Nếu hồi đó chưa xử lý kỹ, cứ nói thật: "lúc đó em làm X, giờ nhìn lại em sẽ làm Y vì...". Đừng nhận số đo của demo là số liệu dự án.'],
+`DB::transaction(function () use ($studentId, $sectionId) {
+    // 1. Khoá SINH VIÊN trước: chặn trường hợp một người mở 2 tab
+    $student = DB::table('students')->where('id', $studentId)->lockForUpdate()->first();
+
+    // 2. Kiểm tra tín chỉ, trùng lịch (đọc SAU khi đã khoá)
+    $this->kiemTraQuyDinh($student, $sectionId);
+
+    // 3. Giữ chỗ: kiểm tra + ghi trong MỘT câu lệnh
+    $giuDuoc = DB::table('sections')->where('id', $sectionId)
+        ->whereColumn('enrolled_count', '<', 'capacity')
+        ->increment('enrolled_count');
+    if ($giuDuoc === 0) {
+        throw new DomainException('Lớp đã hết chỗ');   // rollback
+    }
+
+    // 4. Ghi danh SAU cùng (INSERT trước -> dễ deadlock vì khoá ngoại)
+    DB::table('enrollments')->insert(['student_id' => $studentId, 'section_id' => $sectionId]);
+}, 3);   // tự chạy lại tối đa 3 lần khi deadlock
+
+// Bản đầy đủ: demo-dang-ky-tin-chi/laravel/DangKyService.php
+// Tự chạy tranh chấp: php demo-dang-ky-tin-chi/race.php 30`],
 
 ['perf',2,'Một trang đột nhiên chậm. Bạn điều tra thế nào?',[
  'Đo trước: APM (New Relic, Datadog), Telescope/Debugbar, log thời gian; xác định chậm ở DB, PHP, API ngoài hay frontend.',
@@ -2535,6 +2570,31 @@ const MCQ = [
  '<code>ORDER BY price DESC LIMIT 5</code> trên bảng <code>products</code>.',
  '<code>COUNT(*)</code> số đơn rồi <code>LIMIT 5</code>, không cần <code>GROUP BY</code>.',
  'Dùng <code>HAVING</code> thay cho <code>WHERE</code> để lọc 30 ngày, không cần JOIN.'],
+['db15','Lớp còn 1 slot, hai request cùng <code>SELECT</code> sĩ số, thấy còn chỗ rồi cùng ghi. Cách sửa gọn và giữ khoá ngắn nhất?',
+ '<code>UPDATE … SET enrolled_count = enrolled_count + 1 WHERE id = ? AND enrolled_count &lt; capacity</code>, rồi kiểm tra số dòng bị ảnh hưởng.',
+ 'Bọc nguyên đoạn đọc rồi ghi đó trong <code>DB::transaction()</code>, không cần đổi gì thêm.',
+ '<code>SELECT</code> sĩ số lại một lần nữa ngay trước khi ghi.',
+ 'Khoá nút Đăng ký bằng JavaScript sau lần bấm đầu tiên.'],
+['db15','Vì sao chỉ bọc "đọc sĩ số → kiểm tra → ghi" trong transaction (REPEATABLE READ) vẫn bị vượt sĩ số?',
+ '<code>SELECT</code> thường đọc snapshot và không khoá dòng, nên nhiều transaction cùng thấy còn chỗ.',
+ 'Vì InnoDB không hỗ trợ transaction trên nhiều bảng.',
+ 'Vì REPEATABLE READ cho phép đọc dữ liệu chưa commit.',
+ 'Vì Laravel tự commit sau mỗi câu truy vấn trong closure.'],
+['db15','Bảng ghi danh có khoá ngoại tới lớp học phần. Trong transaction nên làm theo thứ tự nào để tránh deadlock?',
+ '<code>UPDATE</code> giữ chỗ ở bảng lớp trước, rồi mới <code>INSERT</code> ghi danh.',
+ '<code>INSERT</code> ghi danh trước, rồi mới <code>UPDATE</code> sĩ số.',
+ 'Thứ tự nào cũng như nhau vì đã ở trong transaction.',
+ 'Tách thành hai transaction riêng để không giữ khoá.'],
+['db15','Sinh viên còn 8 tín chỉ, mở 2 tab đăng ký cùng lúc hai lớp KHÁC nhau, mỗi lớp 6 tín chỉ, và cả hai đều thành công. Sửa thế nào?',
+ 'Khoá dòng sinh viên (<code>lockForUpdate()</code>) trước, rồi mới tính tổng tín chỉ và ghi.',
+ 'Khoá dòng lớp học phần bằng <code>lockForUpdate()</code>.',
+ 'Thêm <code>UNIQUE (student_id, section_id)</code>.',
+ 'Thêm cột <code>version</code> vào bảng lớp học phần.'],
+['db15','Sinh viên bấm Huỷ đăng ký 5 lần liên tiếp. Làm sao để sĩ số không bị trừ 5 lần?',
+ 'Chỉ giảm sĩ số khi câu <code>DELETE</code> ghi danh thật sự xoá được 1 dòng, trong cùng transaction.',
+ 'Giảm sĩ số trước, sau đó mới <code>DELETE</code> ghi danh.',
+ 'Dùng <code>GREATEST(enrolled_count - 1, 0)</code> để sĩ số không bị âm.',
+ 'Giảm sĩ số trong một queue job riêng, chạy sau 5 giây.'],
 
 // ---------- Hiệu năng & kiến trúc ----------
 ['perf1','Một trang đột nhiên chậm. Cách điều tra hợp lý?',

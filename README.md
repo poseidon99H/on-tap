@@ -12,3 +12,7 @@ Trang web tĩnh (một file `index.html`) để ôn phỏng vấn vị trí PHP 
 ## Chạy
 
 Mở trực tiếp `index.html` bằng trình duyệt, không cần cài đặt. Tiến độ và ghi chú được lưu trong `localStorage` của trình duyệt.
+
+## Demo kèm theo
+
+- [`demo-dang-ky-tin-chi`](demo-dang-ky-tin-chi/README.md): nhiều tiến trình cùng giành slot đăng ký tín chỉ trên MySQL, so sánh cách làm sai và đúng.

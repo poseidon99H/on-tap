@@ -1,0 +1,16 @@
+# MySQL riêng cho demo, chỉ mở ở máy này (127.0.0.1:33307). Không có volume: "down" là sạch.
+name: tinchi-demo
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: tinchi-demo-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: tinchi_demo   # chỉ dùng cho demo local
+      MYSQL_DATABASE: tinchi
+    ports:
+      - "127.0.0.1:33307:3306"
+    healthcheck:
+      test: ["CMD-SHELL", "mysql -h127.0.0.1 -uroot -ptinchi_demo -e 'SELECT 1' tinchi"]
+      interval: 2s
+      timeout: 5s
+      retries: 40
