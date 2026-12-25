@@ -842,10 +842,30 @@ public function handle(OrderPlaced $event) { ... }   // type-hint OrderPlaced
  'CakePHP: convention over configuration mạnh, ORM riêng; còn gặp nhiều ở dự án Nhật cũ.',
  'Trả lời kèm framework bạn đã dùng và lý do chọn.']],
 ['fw',2,'Xử lý hàng trăm nghìn bản ghi: chunk, chunkById, cursor, lazy khác nhau thế nào?',[
- '<code>chunk</code> dùng OFFSET; nếu vừa duyệt vừa cập nhật cột lọc sẽ bỏ sót bản ghi → dùng <code>chunkById</code>.',
- '<code>cursor()</code> một truy vấn, trả từng model qua generator, tiết kiệm bộ nhớ nhưng không eager load được.',
- '<code>lazy()/lazyById()</code> kết hợp chunk + generator.',
- 'Cập nhật hàng loạt nên dùng query builder <code>update()</code> hoặc đẩy vào queue theo lô.']],
+ '<b>Câu trả lời ngắn:</b> "Em không <code>get()</code> hết vì tốn RAM. Chỉ đọc thì dùng <code>chunk</code>, còn vừa duyệt vừa update thì dùng <code>chunkById</code>."',
+ '<b><code>chunk</code>:</b> chia lô bằng OFFSET, hợp khi chỉ đọc. Với <code>DB::table()</code> phải có <code>orderBy</code>, nếu không sẽ báo lỗi; Eloquent thì tự sắp theo khoá chính. OFFSET càng lớn càng chậm.',
+ '<b><code>chunkById</code>:</b> lô sau lấy theo <code>id &gt; id cuối</code>. Dùng khi vừa duyệt vừa update hoặc xoá, và cũng nhanh hơn với bảng lớn.',
+ '<b><code>lazy</code> / <code>lazyById</code></b> (Laravel 8+): giống hai cái trên nhưng viết bằng <code>foreach</code>. <code>lazy</code> cũng dùng OFFSET nên <b>cũng bị sót dòng</b> như <code>chunk</code>.',
+ '<b><code>cursor</code>:</b> một query, tạo từng model một. Với Eloquent thì <b>không eager load được</b>: gọi <code>with()</code> không báo lỗi nhưng quan hệ không được nạp, dễ thành N+1. Ngoài ra MySQL qua PDO mặc định vẫn giữ toàn bộ kết quả thô trong RAM, nên bảng rất lớn thì <code>lazyById</code> an toàn hơn.',
+ '<b>Hỏi xoáy, vì sao <code>chunk</code> bị sót dòng?</b> Lọc <code>active = 0</code> rồi update thành 1: xong 100 dòng đầu, chúng rơi khỏi điều kiện lọc, nhưng lượt sau vẫn <code>OFFSET 100</code> nên bỏ qua 100 dòng chưa xử lý. Chạy thử 1.000 dòng: <code>chunk</code> và <code>lazy</code> sót <b>500</b>, <code>chunkById</code> và <code>lazyById</code> sót <b>0</b>.',
+ '<b>Bẫy của <code>chunkById</code> với <code>orWhere</code>:</b> nó tự nối thêm <code>AND id &gt; ?</code>, nên <code>orWhere</code> không nhóm trong closure sẽ làm hỏng điều kiện. Chạy thử thì nó lấy đi lấy lại cùng một lô và <b>lặp mãi không dừng</b>.',
+ 'Nếu mọi dòng cập nhật giống nhau thì khỏi duyệt: một câu <code>update()</code> là xong. Việc nặng thì đẩy vào queue theo lô.'],
+`// SÓT một nửa: lọc theo active rồi lại sửa chính active
+DB::table('users')->where('active', 0)->orderBy('id')
+    ->chunk(100, fn ($rows) => /* update active = 1 */);
+
+// ĐÚNG
+DB::table('users')->where('active', 0)
+    ->chunkById(100, fn ($rows) => /* update active = 1 */);
+
+// ĐÚNG, viết bằng foreach
+foreach (User::where('active', 0)->lazyById(100) as $user) {
+    $user->update(['active' => 1]);
+}
+
+// Có orWhere thì phải nhóm lại, nếu không sẽ lặp vô hạn
+User::where(fn ($q) => $q->where('a', 1)->orWhere('b', 1))
+    ->chunkById(100, fn ($rows) => /* ... */);`],
 ['fw',2,'Request::capture() trong public/index.php làm gì? Object Request được dùng thế nào trong vòng đời?',[
  '<b>Tóm tắt:</b> <code>Request::capture()</code> biến các dữ liệu rời rạc của PHP (<code>$_GET</code>, <code>$_POST</code>, <code>$_COOKIE</code>, <code>$_FILES</code>, <code>$_SERVER</code>) thành <b>một object <code>Illuminate\\Http\\Request</code></b> có tổ chức, kèm sẵn các method tiện lợi. Object này đi xuyên suốt vòng đời để Laravel và lập trình viên cùng dùng.',
  '<b>Cách tạo:</b> <code>capture()</code> gọi <code>SymfonyRequest::createFromGlobals()</code> rồi <code>createFromBase()</code> để chuyển thành Request của Laravel. Nó cũng bật <code>enableHttpMethodParameterOverride()</code>, để form HTML gửi kèm <code>_method=PUT/DELETE</code> được hiểu đúng method.',
@@ -1578,6 +1598,85 @@ Route::get('/categories/{category}', function (Category $category) {
 Route::get('/users/{user}/posts/{post}', ...)->scopeBindings();
 Route::get('/posts/{post}', ...)->withTrashed();
 Route::get('/posts/{post:slug}', ...)->missing(fn () => redirect()->route('posts.index'));`],
+['fw',2,'Query Builder khác Eloquent thế nào? Khi nào dùng cái nào?',[
+ '<b>Câu trả lời ngắn:</b> "Eloquent chạy trên Query Builder. CRUD bình thường em dùng Eloquent vì có relationship, cast, event. Báo cáo, join nhiều bảng, group by hoặc insert/update số lượng lớn thì em dùng Query Builder, vì nó không phải tạo model cho từng dòng nên nhẹ hơn."',
+ '<b><code>DB::table()</code> trả về object thường</b> (<code>stdClass</code>), không phải model. Nên không có cast, accessor, relationship, event, observer hay global scope.',
+ '<b>Bẫy soft delete khi đọc:</b> <code>DB::table()</code> không tự lọc, phải thêm <code>whereNull(\'deleted_at\')</code>.',
+ '<b>Bẫy soft delete khi xoá, nặng hơn:</b> <code>DB::table(\'users\')->where(...)->delete()</code> <b>xoá thật</b> khỏi database, dù model có dùng <code>SoftDeletes</code>.',
+ '<b>Bẫy timestamps:</b> <code>DB::table()->insert()</code> không tự điền <code>created_at</code>/<code>updated_at</code>, để trống là <code>NULL</code>.',
+ '<b>Ở giữa hai cái:</b> <code>User::where(...)->update([...])</code> vẫn qua Eloquent nên có global scope và tự cập nhật <code>updated_at</code>, nhưng <b>không chạy event</b> của từng model, vì nó không nạp model nào ra.'],
+`// Đọc: phải tự lọc bản ghi đã xoá mềm
+DB::table('users')->whereNull('deleted_at')->get();
+
+// Xoá: cùng một bảng, hai kết quả khác nhau
+User::where('id', 5)->delete();              // UPDATE users SET deleted_at = ...
+DB::table('users')->where('id', 5)->delete(); // DELETE FROM users: mất thật
+
+// Báo cáo: hợp với Query Builder
+DB::table('orders as o')
+    ->join('users as u', 'u.id', '=', 'o.user_id')
+    ->whereNull('u.deleted_at')
+    ->groupBy('u.id', 'u.name')
+    ->selectRaw('u.id, u.name, SUM(o.total) AS tong')
+    ->get();`],
+['fw',2,'Những lỗi hay gặp khi viết query trong Laravel: orWhere, when, leftJoin, having, count? Query chậm thì làm gì?',[
+ '<b><code>orWhere</code> phải nhóm trong closure.</b> Không nhóm thì thành <code>(status = 1 AND name LIKE ..) OR email LIKE ..</code>, người có <code>status = 0</code> vẫn lọt vào. Nếu điều kiện đầu là <code>company_id</code> thì đây là lỗi <b>lộ dữ liệu công ty khác</b>.',
+ '<b><code>when()</code> cho bộ lọc động,</b> thay một loạt <code>if</code>. Giá trị <code>0</code> hoặc <code>\'0\'</code> bị coi là false nên bộ lọc không chạy. Lọc <code>status = 0</code> thì dùng <code>$request->filled(\'status\')</code>.',
+ '<b>Bẫy tiếp theo của <code>filled()</code>:</b> tham số thứ hai của closure lúc này là <code>true</code>, không phải giá trị status. Viết <code>fn ($q, $v) => $q->where(\'status\', $v)</code> sẽ thành <code>status = 1</code>. Phải lấy lại từ <code>$request->status</code>.',
+ '<b><code>leftJoin</code> + <code>where</code>:</b> đặt điều kiện của bảng phải trong <code>where</code> thì những dòng không khớp bị loại, thành ra giống inner join. Muốn giữ thì đặt điều kiện trong closure của join.',
+ '<b><code>where</code> và <code>having</code>:</b> <code>where</code> lọc trước khi group, <code>having</code> lọc sau khi group. Điều kiện nào đặt được ở <code>where</code> thì đặt ở đó để group ít dòng hơn.',
+ '<b>Đếm và kiểm tra:</b> <code>->count()</code> đếm ở DB, còn <code>->get()->count()</code> kéo hết về PHP. Chỉ kiểm tra có hay không thì dùng <code>exists()</code>.',
+ '<b>Query chậm:</b> "Em lấy câu SQL ra bằng <code>toSql()</code>, Debugbar hoặc <code>DB::listen</code>, rồi chạy <code>EXPLAIN</code> xem có dùng index không. Sau đó mới thêm index, bớt cột select, hoặc sửa điều kiện."',
+ '<b>Ví dụ hay dùng:</b> <code>whereDate(\'created_at\', $d)</code> bọc hàm quanh cột nên không tận dụng được index thường. Chạy thử trên MySQL 8.4 với 1.000 dòng: <code>whereDate</code> quét cả bảng, đổi sang khoảng thời gian thì chỉ đọc 5 dòng qua index.',
+ '<b>Bản mới (Laravel 10+):</b> <code>whereAny</code> tìm một từ khoá trên nhiều cột, tự nhóm trong ngoặc. <code>toRawSql()</code> in SQL đã điền sẵn giá trị, chỉ để debug, đừng đem chạy lại.',
+ '<b>Nếu bị hỏi về bản mới:</b> "Dự án của em chủ yếu Laravel 7–9 nên em quen nhóm <code>orWhere</code> trong closure, bản mới có <code>whereAny</code> viết gọn hơn."'],
+`// orWhere
+->where('status', 1)->where('name', 'like', $k)->orWhere('email', 'like', $k)     // SAI
+->where('status', 1)->where(fn ($q) =>                                             // ĐÚNG
+    $q->where('name', 'like', $k)->orWhere('email', 'like', $k)
+)
+->where('status', 1)->whereAny(['name', 'email'], 'like', $k)                      // Laravel 10+
+
+// when
+->when($request->department_id, fn ($q, $id) => $q->where('department_id', $id))
+->when($request->filled('status'), fn ($q) => $q->where('status', $request->status)) // nhận cả 0
+
+// leftJoin: giữ cả người chưa có đơn đã thanh toán
+->leftJoin('orders as o', fn ($j) =>
+    $j->on('o.user_id', '=', 'u.id')->where('o.state', 'paid')
+)
+
+// Lọc theo ngày mà vẫn dùng được index
+$tu = Carbon::parse($d)->startOfDay();
+->where('created_at', '>=', $tu)->where('created_at', '<', $tu->copy()->addDay())`],
+['fw',2,'Ghi nhiều dòng bằng Query Builder: upsert, updateOrInsert, insertOrIgnore khác nhau thế nào? lockForUpdate dùng ra sao?',[
+ '<b><code>upsert</code></b> (Laravel 8+): thêm hoặc cập nhật nhiều dòng trong <b>một câu lệnh</b>. Hợp với import. Chia lô khoảng 500 dòng để câu SQL không quá lớn.',
+ '<b><code>upsert</code> cần unique index.</b> Riêng MySQL không dùng tham số thứ hai mà tự xét theo primary/unique index của bảng. Thiếu index thì nó thêm dòng trùng. Các hệ khác như PostgreSQL thì dùng tham số đó.',
+ '<b><code>updated_at</code>:</b> <code>DB::table()->upsert()</code> không tự điền, phải đưa vào cả dữ liệu lẫn danh sách cột cập nhật. Gọi <code>upsert</code> qua model thì có tự điền, nhưng cũng không chạy event.',
+ '<b><code>updateOrInsert</code>:</b> xử lý từng dòng, mỗi lần gọi 2 query (kiểm tra rồi ghi) nên chậm khi nhiều dữ liệu. Giữa hai query đó request khác có thể chen vào, nên vẫn cần unique index.',
+ '<b><code>insertOrIgnore</code> dễ giấu lỗi:</b> ngoài trùng khoá, MySQL còn bỏ qua cả lỗi dữ liệu. Chạy thử: điểm 500 vào cột <code>DECIMAL(4,2)</code> bị lưu thành <b>99.99</b>, ghi chú quá dài bị <b>cắt cụt</b>, không báo gì. Dùng <code>insert</code> thường thì cùng dữ liệu đó bị báo lỗi. Muốn dùng thì phải validate trước.',
+ '<b><code>lockForUpdate</code> phải nằm trong transaction,</b> vì khoá được giữ đến khi commit hoặc rollback. Để ngoài thì khoá nhả ngay sau câu select, coi như không có. Chạy thử hai kết nối: ngoài transaction thì kết nối kia sửa được ngay, trong transaction thì phải chờ.',
+ '<b>Tranh slot cuối:</b> khoá dòng lớp → kiểm tra còn chỗ → thêm đăng ký → tăng sĩ số. Vẫn cần unique <code>(class_id, student_id)</code> để chặn bấm đúp. Bản đầy đủ (2 tab, huỷ, deadlock) ở thẻ đăng ký tín chỉ.'],
+`// Import nhiều dòng
+foreach (array_chunk($rows, 500) as $part) {
+    DB::table('grades')->upsert(
+        $part,                          // mỗi dòng phải có sẵn updated_at
+        ['student_id', 'course_id'],    // cột xác định trùng (MySQL bỏ qua, dựa vào unique index)
+        ['score', 'updated_at']         // cột cập nhật khi trùng
+    );
+}
+
+// Tranh slot cuối
+DB::transaction(function () use ($classId, $studentId) {
+    $class = DB::table('classes')->where('id', $classId)->lockForUpdate()->first();
+
+    if (! $class || $class->registered >= $class->capacity) {
+        throw new ClassFullException();
+    }
+
+    DB::table('registrations')->insert(['class_id' => $classId, 'student_id' => $studentId]);
+    DB::table('classes')->where('id', $classId)->increment('registered');
+});`],
 
 ['db',2,'Index B-Tree hoạt động thế nào? Quy tắc leftmost prefix của composite index?',[
  'InnoDB dùng B+Tree; clustered index là khoá chính, secondary index lưu giá trị cột + PK.',
@@ -1884,9 +1983,18 @@ if ($doi === 1) { GuiSms::dispatch($id); }`],
  '<b>Lưu ý khi kể:</b> câu cuối cứ trả lời thẳng như vậy, nói rõ phạm vi mình làm đáng tin hơn là đoán. Các con số (30 giây, vài giây một lần) phải đúng với dự án của bạn; không nhớ thì nói "khoảng", hoặc "nếu làm lại em sẽ đặt...".']],
 
 ['sec',1,'Chống SQL injection như thế nào?',[
- 'Luôn dùng prepared statement/binding (PDO, Eloquent, query builder).',
- 'Cẩn thận với <code>DB::raw</code>, <code>whereRaw</code>, <code>orderBy</code> theo input người dùng → whitelist tên cột.',
- 'Tài khoản DB quyền tối thiểu.']],
+ '<b>Câu trả lời ngắn:</b> "Query Builder và Eloquent có chống, vì giá trị được truyền qua PDO binding. Nhưng nếu nối chuỗi vào <code>whereRaw</code>, <code>DB::raw</code> thì vẫn dính, còn tên cột do người dùng gửi lên thì phải whitelist."',
+ 'Luôn dùng prepared statement/binding (PDO, Eloquent, query builder). Cần raw thì dùng dấu <code>?</code> và truyền giá trị riêng.',
+ '<b>Chỗ dễ quên nhất là <code>orderBy</code>:</b> binding chỉ bảo vệ <b>giá trị</b>, không bảo vệ <b>tên cột</b>. Tài liệu Laravel dặn không để người dùng quyết định tên cột.',
+ '<b>Nói cho chính xác nếu bị hỏi sâu:</b> <code>orderBy($cot)</code> có bọc tên cột trong dấu <code>`</code> nên khó chèn SQL hơn, nhưng vẫn không nên dựa vào đó: cột lạ thì trang lỗi 500, và kẻ xấu sắp xếp theo cột nhạy cảm để đoán dữ liệu. <code>orderByRaw($cot)</code> thì <b>chèn SQL được thẳng</b>.',
+ 'Tài khoản DB quyền tối thiểu.'],
+`->whereRaw("name = '$name'")        // SAI: $name = "x' OR '1'='1" là lấy được hết
+->whereRaw('name = ?', [$name])     // ĐÚNG
+
+// Sắp xếp theo cột người dùng chọn: phải whitelist
+$sort = in_array($request->sort, ['name', 'created_at'], true) ? $request->sort : 'id';
+$dir  = $request->dir === 'desc' ? 'desc' : 'asc';   // hướng lạ thì Laravel ném exception
+$query->orderBy($sort, $dir);`],
 ['sec',1,'XSS là gì và phòng chống ra sao?',[
  'Chèn script độc qua dữ liệu người dùng hiển thị ra trang.',
  'Escape khi xuất: Blade <code>{{ }}</code> tự escape, <code>{!! !!}</code> thì không → chỉ dùng với HTML đã làm sạch (HTMLPurifier).',
@@ -2802,6 +2910,76 @@ const MCQ = [
  'Với mọi route, vì implicit binding không an toàn.',
  'Khi muốn tìm theo khoá chính id.',
  'Khi model có soft delete.'],
+['fw14','Lọc <code>active = 0</code>, mỗi lô 100 dòng rồi update thành 1 bằng <code>chunk()</code>. Vì sao bị sót dòng?',
+ 'Dòng đã sửa rơi khỏi điều kiện lọc nhưng lượt sau vẫn dùng OFFSET 100, nên nhảy qua 100 dòng chưa xử lý.',
+ 'Vì <code>chunk()</code> chỉ chạy tối đa 500 dòng.',
+ 'Vì MySQL khoá các dòng của lô sau.',
+ 'Vì <code>chunk()</code> không cho phép update bên trong.'],
+['fw14','<code>User::with("orders")->cursor()</code> hoạt động thế nào?',
+ 'Không báo lỗi nhưng <code>orders</code> không được eager load, truy cập trong vòng lặp dễ thành N+1.',
+ 'Eager load bình thường như <code>get()</code>.',
+ 'Ném exception ngay khi gọi.',
+ 'Tự chuyển sang <code>lazyById()</code>.'],
+['fw14','Dùng <code>chunkById()</code> với query có <code>orWhere</code> không nhóm trong closure thì sao?',
+ 'Điều kiện <code>id &gt; ?</code> tự thêm vào bị sai nghĩa, có thể lấy lại cùng một lô mãi không dừng.',
+ 'Không sao, Laravel tự nhóm giúp.',
+ 'Chỉ chậm hơn, kết quả vẫn đúng.',
+ 'Laravel bỏ qua phần <code>orWhere</code>.'],
+['fw28','Khi nào nên dùng Query Builder thay cho Eloquent?',
+ 'Báo cáo, join nhiều bảng, group by, hoặc insert/update số lượng lớn.',
+ 'Khi cần relationship, cast và event.',
+ 'Luôn luôn, vì Eloquent không chống được SQL injection.',
+ 'Chỉ khi bảng không có khoá chính.'],
+['fw28','Model <code>User</code> dùng <code>SoftDeletes</code>. Chạy <code>DB::table("users")->where("id", 5)->delete()</code> thì sao?',
+ 'Dòng bị xoá thật khỏi database.',
+ 'Dòng được điền <code>deleted_at</code>, vẫn khôi phục được.',
+ 'Laravel báo lỗi vì bảng dùng soft delete.',
+ 'Không có gì xảy ra.'],
+['fw28','<code>User::where("role", "guest")->update([...])</code> làm gì?',
+ 'Tự cập nhật <code>updated_at</code> nhưng không chạy event của từng model.',
+ 'Chạy event <code>updated</code> cho từng user.',
+ 'Không cập nhật <code>updated_at</code> và bỏ qua global scope.',
+ 'Nạp từng user ra rồi lưu từng cái.'],
+['fw29','<code>->where("company_id", 1)->where("name", "like", $k)->orWhere("email", "like", $k)</code> sai ở đâu?',
+ 'Thành <code>(company_id = 1 AND name ..) OR email ..</code>, lấy cả dữ liệu công ty khác.',
+ 'Không được dùng <code>like</code> cùng <code>orWhere</code>.',
+ 'Thiếu index nên trả về rỗng.',
+ 'Không sai, Laravel tự nhóm <code>orWhere</code>.'],
+['fw29','<code>->when($request->status, fn ($q, $v) => $q->where("status", $v))</code> và người dùng chọn <code>status = 0</code>. Kết quả?',
+ 'Bộ lọc không chạy vì <code>"0"</code> bị coi là false.',
+ 'Lọc đúng các dòng <code>status = 0</code>.',
+ 'Lọc các dòng <code>status IS NULL</code>.',
+ 'Ném exception.'],
+['fw29','Sửa thành <code>->when($request->filled("status"), fn ($q, $v) => $q->where("status", $v))</code>. Còn lỗi gì?',
+ '<code>$v</code> lúc này là <code>true</code>, nên luôn thành <code>status = 1</code>; phải dùng <code>$request->status</code>.',
+ 'Không còn lỗi gì.',
+ '<code>filled()</code> trả false khi giá trị là <code>"0"</code>.',
+ 'Phải thêm <code>orWhere</code> phía sau.'],
+['fw29','Cần danh sách mọi user, kèm đơn đã thanh toán nếu có. <code>leftJoin</code> rồi <code>where("o.state", "paid")</code> thì sao?',
+ 'Mất các user không có đơn đã thanh toán; phải đặt điều kiện trong closure của join.',
+ 'Đúng yêu cầu, vì <code>leftJoin</code> luôn giữ bảng trái.',
+ 'Báo lỗi vì không được <code>where</code> trên bảng phải.',
+ 'Trả về mọi user, nhưng thiếu cột của đơn hàng.'],
+['fw29','<code>whereDate("created_at", $d)</code> chậm dù cột đã có index. Sửa thế nào?',
+ 'Đổi thành khoảng: <code>&gt;= đầu ngày</code> và <code>&lt; đầu ngày hôm sau</code>.',
+ 'Thêm một index nữa trên cùng cột đó.',
+ 'Đổi sang <code>whereRaw("DATE(created_at) = ?")</code>.',
+ 'Dùng <code>get()</code> rồi lọc bằng Collection.'],
+['fw30','Trên MySQL, bảng <code>grades</code> không có unique index. Gọi <code>upsert($rows, ["student_id","course_id"], ["score"])</code> hai lần thì sao?',
+ 'Bị trùng dòng, vì MySQL bỏ qua tham số thứ hai và chỉ dựa vào unique index có thật.',
+ 'Lần hai cập nhật đúng, vì đã khai báo cột xác định trùng.',
+ 'Laravel tự tạo unique index.',
+ 'Lần hai báo lỗi trùng khoá.'],
+['fw30','Vì sao phải cẩn thận với <code>insertOrIgnore()</code> trên MySQL?',
+ 'Ngoài trùng khoá, nó còn nuốt lỗi dữ liệu: số quá lớn bị ép về mức tối đa, chuỗi dài bị cắt.',
+ 'Nó xoá dòng cũ rồi thêm dòng mới.',
+ 'Nó khoá cả bảng cho tới hết request.',
+ 'Nó bỏ qua cả lỗi mất kết nối.'],
+['fw30','Gọi <code>lockForUpdate()</code> bên ngoài transaction thì sao?',
+ 'Khoá nhả ngay sau câu SELECT, coi như không khoá.',
+ 'Dòng bị khoá cho tới hết request.',
+ 'Laravel tự mở transaction.',
+ 'Laravel ném exception.'],
 
 // ---------- MySQL ----------
 ['db1','Có composite index <code>(a, b, c)</code>. Điều kiện nào dùng được index?',
@@ -3060,6 +3238,16 @@ const MCQ = [
  'Gọi <code>addslashes()</code> cho mọi input.',
  'Ẩn thông báo lỗi SQL.',
  'Chỉ validate bằng JavaScript.'],
+['sec1','Đoạn nào chèn được SQL injection?',
+ '<code>->whereRaw("name = \'$name\'")</code>',
+ '<code>->where("name", $name)</code>',
+ '<code>->whereRaw("name = ?", [$name])</code>',
+ '<code>->whereIn("name", $names)</code>'],
+['sec1','Người dùng chọn cột sắp xếp qua <code>?sort=</code>. Cách làm an toàn?',
+ 'So với danh sách cột cho phép, không có thì dùng cột mặc định.',
+ 'Truyền thẳng vào <code>orderBy()</code>, PDO binding sẽ lo.',
+ 'Truyền thẳng vào <code>orderByRaw()</code>.',
+ 'Gọi <code>addslashes()</code> rồi truyền vào <code>orderByRaw()</code>.'],
 ['sec2','Trong Blade, cách in nào có nguy cơ XSS với nội dung người dùng nhập?',
  '<code>{!! $comment !!}</code>',
  '<code>{{ $comment }}</code>',
