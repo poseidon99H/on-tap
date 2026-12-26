@@ -780,11 +780,37 @@ $this->app->singleton(LogApiRequest::class);
 // Việc chạy sau response mà không cần middleware (Laravel 8+):
 SendWelcomeEmail::dispatch($user)->afterResponse();`],
 ['fw',2,'N+1 query là gì và xử lý ra sao trong Eloquent?',[
- 'Lặp danh sách N bản ghi rồi truy cập quan hệ → 1 + N truy vấn.',
- 'Eager load: <code>with()</code>, <code>load()</code>, <code>withCount()</code>, chỉ chọn cột cần.',
- 'Phát hiện: Debugbar/Telescope, <code>Model::preventLazyLoading()</code> ở môi trường dev.'],
-`$orders = Order::with(['items.product:id,name', 'customer:id,name'])
-  ->withCount('items')->latest()->paginate(20);`],
+ '<b>Câu trả lời ngắn:</b> "N+1 là lấy danh sách bằng 1 query, rồi trong vòng lặp mỗi dòng lại chạy thêm 1 query để lấy quan hệ. 100 nhân viên thành 101 query. Em xử lý bằng <code>with()</code>, còn 2 query."',
+ '<b><code>with()</code> có phải JOIN không?</b> Không. Nó chạy query riêng với <code>WHERE IN</code>, rồi Laravel ghép kết quả bằng PHP. Vì vậy <code>with()</code> không giúp lọc hay sắp xếp bảng cha theo cột của bảng quan hệ. Lọc thì dùng <code>whereHas</code>, sắp xếp thì dùng <code>join</code> hoặc subquery.',
+ '<b>Phát hiện bằng cách nào?</b> "Em xem số query trên Debugbar hoặc Telescope. Nếu cùng một câu SQL lặp lại nhiều lần, chỉ khác id, thì là N+1."',
+ '<b>Đã <code>with()</code> rồi sao vẫn N+1?</b> Thường là do gọi <code>$e->leaves()->where(...)->get()</code> trong vòng lặp. Có ngoặc <code>()</code> là query mới, bỏ qua dữ liệu đã load. Cách sửa: đưa điều kiện vào <code>with()</code>, hoặc lọc trên collection: <code>$e->leaves->where(\'status\', \'pending\')</code>. Chạy thử 100 nhân viên: có ngoặc là <b>102 query</b>, không ngoặc là <b>2</b>.',
+ '<b>Chỗ hay bị giấu:</b> accessor có gọi quan hệ mà nằm trong <code>$appends</code>, chỉ cần <code>toArray()</code> hoặc trả JSON là chạy N+1. Blade và API Resource cũng vậy.',
+ '<b><code>preventLazyLoading()</code></b> (Laravel 8+): ném exception khi có lazy load có nguy cơ N+1, nên phát hiện ngay lúc dev. Chỉ bật ngoài production, để khách không gặp lỗi 500 chỉ vì một query chưa tối ưu. Muốn theo dõi trên production thì bật kèm <code>handleLazyLoadingViolationUsing()</code> để ghi log thay vì ném lỗi.',
+ '<b>Giới hạn của nó:</b> không báo khi lấy một model bằng <code>find()</code>, vì đó chưa phải N+1. Không bắt được <code>$d->employees()->count()</code> trong vòng lặp, vì đó là query trực tiếp. Và <b>không báo khi danh sách chỉ có đúng 1 dòng</b>, nên dữ liệu test phải có từ 2 dòng trở lên mới lộ lỗi.',
+ '<b>Có nên <code>with()</code> mọi thứ không?</b> "Không. Quan hệ có quá nhiều dòng thì <code>with()</code> vẫn tốn RAM dù ít query. Em chỉ load cái màn hình đó cần, và kết hợp phân trang."',
+ '<b>Dự án cũ:</b> bật <code>preventLazyLoading</code> lên có thể lỗi hàng loạt, nên ghi log trước rồi sửa dần.',
+ '<b>Bản mới:</b> từ Laravel 12.8 có <code>Model::automaticallyEagerLoadRelationships()</code>: truy cập quan hệ của một model thì Laravel tự load cho cả collection. Nếu bị hỏi: "Em biết bản mới có tự eager load, nhưng dự án em làm Laravel 7–9 nên em quen khai báo <code>with()</code> rõ ràng."'],
+`// 101 query
+$employees = Employee::limit(100)->get();
+foreach ($employees as $e) {
+    echo $e->department->name;   // mỗi vòng 1 query
+}
+
+// 2 query
+$employees = Employee::with('department')->limit(100)->get();
+// select * from employees limit 100
+// select * from departments where id in (1, 2, 3...)
+
+// AppServiceProvider::boot(), từ Laravel 8
+Model::preventLazyLoading(! $this->app->isProduction());
+
+// Hoặc bật ở mọi nơi, riêng production chỉ ghi log
+Model::preventLazyLoading();
+if ($this->app->isProduction()) {
+    Model::handleLazyLoadingViolationUsing(function ($model, $relation) {
+        Log::warning('N+1: ' . $model::class . '::' . $relation);
+    });
+}`],
 ['fw',2,'Queue và Job: bạn cấu hình và xử lý lỗi thế nào?',[
  'Driver: Redis/database/SQS; chạy <code>queue:work</code> dưới Supervisor, theo dõi bằng Horizon.',
  'Thiết lập <code>$tries</code>, <code>$backoff</code>, <code>$timeout</code>, bảng <code>failed_jobs</code>, <code>retry</code>.',
@@ -1677,6 +1703,57 @@ DB::transaction(function () use ($classId, $studentId) {
     DB::table('registrations')->insert(['class_id' => $classId, 'student_id' => $studentId]);
     DB::table('classes')->where('id', $classId)->increment('registered');
 });`],
+['fw',2,'with(), load() và loadMissing() khác nhau thế nào? Chọn cột và đặt điều kiện khi eager load có bẫy gì?',[
+ '<b>Câu trả lời ngắn:</b> "Số query như nhau, chỉ khác thời điểm. <code>with()</code> gọi khi đang viết query, <code>load()</code> gọi khi đã có model hoặc collection. <code>loadMissing()</code> thì chỉ load khi quan hệ chưa có, tránh query lại."',
+ '<b>Hay gặp:</b> <code>with()</code> ở trang danh sách; <code>load()</code> với model đến từ route binding, hoặc khi chỉ load trong một số trường hợp.',
+ '<b>Bẫy 1, chọn cột mà thiếu khoá:</b> quan hệ ra <code>null</code> hoặc rỗng, <b>không báo lỗi</b>.<br><code>belongsTo</code>: cần <code>id</code> ở bảng quan hệ, và <code>department_id</code> ở bảng cha nếu có <code>select</code>.<br><code>hasMany</code>: cần khoá ngoại, ví dụ <code>contracts:id,employee_id,type_id</code>.',
+ '<b>Bẫy 2, <code>with</code> có điều kiện chỉ lọc dữ liệu quan hệ,</b> vẫn trả về đủ nhân viên. Muốn chỉ lấy nhân viên có đơn đang chờ thì dùng <code>whereHas</code>.',
+ '<b>Chiều ngược lại cũng là bẫy:</b> <code>whereHas</code> chỉ lọc nhân viên. Thêm <code>with(\'leaves\')</code> thì vẫn nạp <b>mọi đơn</b> của người đó, kể cả đơn đã duyệt. Cần cả hai thì viết điều kiện ở hai chỗ, hoặc dùng <code>withWhereHas()</code> (Laravel 9+).'],
+`public function show(Employee $employee)
+{
+    $employee->load('department', 'contracts');
+}
+
+Employee::with([
+    'department:id,name',                                   // chọn cột
+    'contracts.type',                                       // quan hệ lồng nhau
+    'leaves' => fn ($q) => $q->where('status', 'pending'),  // có điều kiện
+])->get();
+
+// Chỉ nhân viên có đơn đang chờ, kèm đúng các đơn đang chờ
+$cho = fn ($q) => $q->where('status', 'pending');
+Employee::whereHas('leaves', $cho)->with(['leaves' => $cho])->get();
+Employee::withWhereHas('leaves', $cho)->get();              // Laravel 9+, tương đương`],
+['fw',2,'Đếm quan hệ: $d->employees->count(), $d->employees()->count() và withCount() khác nhau thế nào? Lấy một bản ghi mới nhất của mỗi người ra sao?',[
+ '<b>Câu trả lời ngắn:</b> "Khi chỉ cần số lượng thì em dùng <code>withCount</code>. Nó thêm subquery đếm ngay trong câu select, không kéo các dòng quan hệ về."',
+ '<code>$d->employees->count()</code>: kéo hết nhân viên về PHP rồi đếm.',
+ '<code>$d->employees()->count()</code>: đếm ở DB, nhưng đặt trong vòng lặp vẫn là N+1.',
+ '<code>withCount(\'employees\')</code>: đếm luôn trong 1 query. Chạy thử 10 phòng ban: hai cách trên đều 11 query, cách này <b>1 query</b>.',
+ '<b>Ngoại lệ:</b> nếu màn hình đã <code>with(\'employees\')</code> để hiện danh sách thì cứ <code>$d->employees->count()</code>, dữ liệu có sẵn nên không tốn thêm query.',
+ '<b>Cùng nhóm</b> có <code>withSum</code>, <code>withAvg</code>, <code>withMax</code>, <code>withExists</code> (Laravel 8+). Đã có model rồi thì dùng <code>loadCount</code>.',
+ '<b>Lưu ý:</b> nếu tự <code>select()</code> thì phải gọi <b>trước</b> <code>withCount()</code>, gọi sau sẽ ghi đè mất cột đếm.',
+ '<b>Lấy 1 bản ghi mới nhất của mỗi người:</b> đừng load hết rồi lấy dòng cuối. Khai báo quan hệ <code>latestOfMany()</code> (Laravel 8+) rồi <code>with()</code> nó.',
+ '<b>Bẫy của <code>latestOfMany()</code>:</b> mặc định "mới nhất" nghĩa là <b>id lớn nhất</b>, không phải ngày mới nhất. Hợp đồng cũ được nhập bù sau sẽ có id lớn hơn và bị lấy nhầm. Muốn theo ngày ký thì ghi rõ <code>latestOfMany(\'signed_at\')</code>.',
+ '<b>Đừng dùng <code>limit(1)</code> trong <code>with()</code> ở Laravel 10 trở xuống:</b> nó giới hạn 1 dòng cho <b>tất cả</b> nhân viên cộng lại. Từ Laravel 11 mới là 1 dòng cho mỗi người.'],
+`$departments = Department::withCount([
+    'employees',
+    'employees as active_count' => fn ($q) => $q->where('status', 'active'),
+])->get();
+
+foreach ($departments as $department) {
+    $department->employees_count;
+    $department->active_count;
+}
+
+Department::select('id', 'name')->withCount('employees');   // ĐÚNG
+Department::withCount('employees')->select('id', 'name');   // SAI: mất employees_count
+
+// Hợp đồng mới nhất theo NGÀY KÝ
+public function latestContract()
+{
+    return $this->hasOne(Contract::class)->latestOfMany('signed_at');
+}
+Employee::with('latestContract')->paginate(20);`],
 
 ['db',2,'Index B-Tree hoạt động thế nào? Quy tắc leftmost prefix của composite index?',[
  'InnoDB dùng B+Tree; clustered index là khoá chính, secondary index lưu giá trị cột + PK.',
@@ -2980,6 +3057,51 @@ const MCQ = [
  'Dòng bị khoá cho tới hết request.',
  'Laravel tự mở transaction.',
  'Laravel ném exception.'],
+['fw5','<code>with("department")</code> chạy thế nào?',
+ 'Chạy query riêng với <code>WHERE IN</code>, rồi Laravel ghép kết quả bằng PHP.',
+ 'Thêm <code>LEFT JOIN</code> vào câu query chính.',
+ 'Thêm <code>INNER JOIN</code>, nên nhân viên không có phòng ban bị loại.',
+ 'Mỗi nhân viên một query, nhưng chạy song song.'],
+['fw5','Đã <code>with("leaves")</code> nhưng trong vòng lặp gọi <code>$e->leaves()->where("status", "pending")->get()</code>. Kết quả?',
+ 'Vẫn N+1, vì có ngoặc <code>()</code> là query mới, bỏ qua dữ liệu đã load.',
+ 'Không có query mới, Laravel lọc trên dữ liệu đã load.',
+ 'Chỉ thêm đúng 1 query cho cả vòng lặp.',
+ 'Báo lỗi vì quan hệ đã được load.'],
+['fw5','Bật <code>preventLazyLoading()</code>, code có N+1 mà test vẫn xanh. Nguyên nhân dễ gặp?',
+ 'Dữ liệu test chỉ có 1 dòng, mà nó chỉ báo khi danh sách có từ 2 model.',
+ 'Nó chỉ hoạt động trên production.',
+ 'Nó chỉ bắt được query viết bằng <code>DB::table()</code>.',
+ 'Phải gọi <code>with()</code> trước thì nó mới báo.'],
+['fw31','<code>Employee::with("contracts:id,type_id")->get()</code>, mỗi nhân viên có nhiều hợp đồng. Vì sao <code>$e->contracts</code> luôn rỗng?',
+ 'Thiếu khoá ngoại <code>employee_id</code> nên Laravel không ghép được về đúng nhân viên.',
+ 'Vì không được chọn cột khi eager load <code>hasMany</code>.',
+ 'Vì phải gọi <code>load()</code> sau đó.',
+ 'Vì thiếu <code>whereHas</code>.'],
+['fw31','<code>Employee::with(["leaves" => fn ($q) => $q->where("status", "pending")])->get()</code> trả về gì?',
+ 'Tất cả nhân viên; người không có đơn chờ thì <code>leaves</code> rỗng.',
+ 'Chỉ nhân viên có đơn đang chờ.',
+ 'Chỉ các đơn đang chờ, không có nhân viên.',
+ 'Tất cả nhân viên, kèm mọi đơn của họ.'],
+['fw31','<code>$employee</code> đến từ route binding, có thể đã được load <code>department</code> ở chỗ khác. Gọi gì để không query lại?',
+ '<code>$employee->loadMissing("department")</code>',
+ '<code>$employee->load("department")</code>',
+ '<code>$employee->department()->get()</code>',
+ '<code>Employee::with("department")->find($employee->id)</code>'],
+['fw32','Trang danh sách phòng ban chỉ cần hiện số nhân viên. Cách nào tốt nhất?',
+ '<code>Department::withCount("employees")->get()</code>',
+ '<code>$d->employees->count()</code> trong vòng lặp',
+ '<code>$d->employees()->count()</code> trong vòng lặp',
+ '<code>Department::with("employees")->get()</code> rồi đếm bằng PHP'],
+['fw32','<code>Department::withCount("employees")->select("id", "name")->get()</code> gặp vấn đề gì?',
+ 'Mất <code>employees_count</code>, vì <code>select()</code> gọi sau ghi đè cột đếm.',
+ 'Không vấn đề gì.',
+ 'Chạy N+1.',
+ 'Đếm sai do thiếu <code>groupBy</code>.'],
+['fw32','Quan hệ <code>hasOne(Contract::class)->latestOfMany()</code> lấy hợp đồng nào?',
+ 'Hợp đồng có id lớn nhất; muốn theo ngày ký phải ghi <code>latestOfMany("signed_at")</code>.',
+ 'Hợp đồng có ngày ký mới nhất, Laravel tự nhận ra cột ngày.',
+ 'Hợp đồng có <code>updated_at</code> mới nhất.',
+ 'Hợp đồng đầu tiên của nhân viên.'],
 
 // ---------- MySQL ----------
 ['db1','Có composite index <code>(a, b, c)</code>. Điều kiện nào dùng được index?',
